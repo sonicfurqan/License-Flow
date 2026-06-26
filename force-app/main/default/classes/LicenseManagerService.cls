@@ -20,6 +20,8 @@ public without sharing class LicenseManagerService {
         return cfg;
     }
 
+    public static Boolean isSystemProcessing = false;
+
     public enum TriggerSource {
         SSO_Login,
         Daily_Job,
@@ -31,11 +33,16 @@ public without sharing class LicenseManagerService {
         License_Settings__c cfg = getSettings();
         if (!cfg.Is_Enabled__c) return;
 
+        Boolean userUpdated = false;
+
         List<User> targetUser = [SELECT Id, IsActive FROM User WHERE Id = :userId LIMIT 1];
         if (!targetUser.isEmpty()) {
             if (!targetUser[0].IsActive) {
                 if (!cfg.Dry_Run__c) {
+                    isSystemProcessing = true;
                     update new User(Id = userId, IsActive = true);
+                    isSystemProcessing = false;
+                    userUpdated = true;
                 }
                 
                 List<License_Assignment__c> assigns = [SELECT Id FROM License_Assignment__c WHERE User__c = :userId LIMIT 1];
@@ -43,7 +50,7 @@ public without sharing class LicenseManagerService {
                     assigns[0].Reactivated_At__c = System.now();
                     assigns[0].Last_Activity__c = System.now();
                     assigns[0].Status__c = 'Active';
-                    update assigns[0];
+                    commitCustomObjectsAsync(JSON.serialize(new List<License_Assignment__c>{assigns[0]}));
                 }
                 logSwapAction('Reactivate', userId, source.name(), null, 'Reactivated returning user');
             } else {
@@ -55,8 +62,18 @@ public without sharing class LicenseManagerService {
             }
         }
 
-        if (cfg.Run_Async__c) {
-            System.enqueueJob(new LicenseSwapQueueable(source.name()));
+        if (cfg.Run_Async__c || userUpdated) {
+            if (!System.isFuture() && !System.isBatch() && !System.isQueueable()) {
+                System.enqueueJob(new LicenseSwapQueueable(source.name()));
+            } else if (System.isQueueable()) {
+                System.enqueueJob(new LicenseSwapQueueable(source.name()));
+            } else {
+                if (!userUpdated) {
+                    enforcePool(source);
+                } else {
+                    System.debug('Skipped enforcePool due to Mixed DML risk in future/batch context.');
+                }
+            }
         } else {
             enforcePool(source);
         }
@@ -154,12 +171,12 @@ public without sharing class LicenseManagerService {
             return;
         }
 
-        List<User> usersToDeactivate = new List<User>();
+        List<Id> usersToDeactivateIds = new List<Id>();
         List<License_Assignment__c> assignsToUpdate = new List<License_Assignment__c>();
         
         for (Candidate v : victims) {
             if (!cfg.Dry_Run__c) {
-                usersToDeactivate.add(new User(Id = v.assignment.User__c, IsActive = false));
+                usersToDeactivateIds.add(v.assignment.User__c);
                 v.assignment.Status__c = 'Deactivated_By_System';
                 v.assignment.Deactivated_At__c = System.now();
                 v.assignment.Reason__c = sourceName == 'Daily_Job' ? 'Daily_Job' : 'Login_Swap';
@@ -168,9 +185,34 @@ public without sharing class LicenseManagerService {
             logSwapAction('Deactivate', v.assignment.User__c, sourceName, String.valueOf(v.effectiveLastSeen), 'Deactivated to free license. Target deficit: ' + deficit);
         }
 
-        if (!cfg.Dry_Run__c && !usersToDeactivate.isEmpty()) {
-            update usersToDeactivate;
-            commitCustomObjectsAsync(JSON.serialize(assignsToUpdate));
+        if (!cfg.Dry_Run__c) {
+            if (!assignsToUpdate.isEmpty()) {
+                update assignsToUpdate;
+            }
+            if (!usersToDeactivateIds.isEmpty()) {
+                if (System.isFuture() || System.isBatch()) {
+                    isSystemProcessing = true;
+                    List<User> toUpdate = new List<User>();
+                    for (Id uid : usersToDeactivateIds) toUpdate.add(new User(Id = uid, IsActive = false));
+                    update toUpdate;
+                    isSystemProcessing = false;
+                } else {
+                    deactivateUsersAsync(usersToDeactivateIds);
+                }
+            }
+        }
+    }
+
+    @future
+    public static void deactivateUsersAsync(List<Id> userIds) {
+        List<User> toUpdate = new List<User>();
+        for (Id uid : userIds) {
+            toUpdate.add(new User(Id = uid, IsActive = false));
+        }
+        if (!toUpdate.isEmpty()) {
+            isSystemProcessing = true;
+            update toUpdate;
+            isSystemProcessing = false;
         }
     }
     

@@ -115,10 +115,11 @@ public with sharing class LicmanWizardController {
      */
     @AuraEnabled
     public static String scheduleJob(String cronExpression) {
-        // TODO: implement once LicenseDailyJobSchedulable exists:
-        // return System.schedule('Licman Daily Deactivation', cronExpression, new LicenseDailyJobSchedulable());
-        throw new AuraHandledException(
-            'Scheduler not yet available — deploy LicenseDailyJobSchedulable first.'
-        );
+        // Remove existing job if any
+        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'Licman Daily Job' LIMIT 1];
+        if (!existing.isEmpty()) {
+            System.abortJob(existing[0].Id);
+        }
+        return System.schedule('Licman Daily Job', cronExpression, new LicenseDailyJobSchedulable());
     }
 }

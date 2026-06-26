@@ -2,6 +2,10 @@ import { LightningElement, track } from 'lwc';
 import getDashboardStats     from '@salesforce/apex/LicmanDashboardController.getDashboardStats';
 import getRecentSwapLogs     from '@salesforce/apex/LicmanDashboardController.getRecentSwapLogs';
 import getManagedUserDetails from '@salesforce/apex/LicmanDashboardController.getManagedUserDetails';
+import getSchedulerStatus    from '@salesforce/apex/LicmanDashboardController.getSchedulerStatus';
+import scheduleJob           from '@salesforce/apex/LicmanDashboardController.scheduleJob';
+import abortJob              from '@salesforce/apex/LicmanDashboardController.abortJob';
+import runJobNow             from '@salesforce/apex/LicmanDashboardController.runJobNow';
 
 // Donut geometry (r = 75, circumference ≈ 471.24)
 const R             = 75;
@@ -39,6 +43,7 @@ export default class LicmanDashboard extends LightningElement {
     @track stats        = {};
     @track swapLogs     = [];
     @track managedUsers = [];
+    @track schedulerStatus = {};
     @track isLoading    = true;
     @track hasError     = false;
     @track errorMessage = '';
@@ -52,14 +57,16 @@ export default class LicmanDashboard extends LightningElement {
         this.isLoading = true;
         this.hasError  = false;
         try {
-            const [stats, logs, users] = await Promise.all([
+            const [stats, logs, users, sched] = await Promise.all([
                 getDashboardStats(),
                 getRecentSwapLogs({ limitN: 25 }),
-                getManagedUserDetails()
+                getManagedUserDetails(),
+                getSchedulerStatus()
             ]);
             this.stats        = stats || {};
             this.swapLogs     = this.enrichLogs(logs   || []);
             this.managedUsers = this.enrichUsers(users  || []);
+            this.schedulerStatus = sched || {};
             this.lastRefreshed = new Date();
         } catch (e) {
             this.hasError     = true;
@@ -144,6 +151,63 @@ export default class LicmanDashboard extends LightningElement {
     get processModeLabel() {
         const map = { SSO_Only: 'SSO Only', Keep_Warm: 'Keep Warm', SSO_And_KeepWarm: 'SSO + Keep Warm' };
         return map[this.stats.processMode] || (this.stats.processMode || '—');
+    }
+
+    // ─── Scheduler ────────────────────────────────────────────────
+    get schedulerStateLabel() {
+        if (!this.schedulerStatus.isScheduled) return 'Not Scheduled';
+        return this.schedulerStatus.state || 'Scheduled';
+    }
+    
+    get schedulerStatusClass() {
+        if (!this.schedulerStatus.isScheduled) return 'slds-badge';
+        if (this.schedulerStatus.state === 'ERROR') return 'slds-badge slds-badge_inverse slds-theme_error';
+        return 'slds-badge slds-badge_success';
+    }
+
+    get formattedNextRun() {
+        return this.schedulerStatus.nextRun ? new Date(this.schedulerStatus.nextRun).toLocaleString() : '—';
+    }
+    
+    get formattedLastRun() {
+        return this.schedulerStatus.lastRun ? new Date(this.schedulerStatus.lastRun).toLocaleString() : '—';
+    }
+
+    async handleScheduleJob() {
+        this.isLoading = true;
+        try {
+            await scheduleJob();
+            await this.refreshData();
+        } catch (e) {
+            this.hasError = true;
+            this.errorMessage = (e.body && e.body.message) || e.message || 'Failed to schedule job.';
+            this.isLoading = false;
+        }
+    }
+
+    async handleAbortJob() {
+        this.isLoading = true;
+        try {
+            await abortJob();
+            await this.refreshData();
+        } catch (e) {
+            this.hasError = true;
+            this.errorMessage = (e.body && e.body.message) || e.message || 'Failed to abort job.';
+            this.isLoading = false;
+        }
+    }
+
+    async handleRunNow() {
+        this.isLoading = true;
+        try {
+            await runJobNow();
+            // Show a toast or just refresh data
+            await this.refreshData();
+        } catch (e) {
+            this.hasError = true;
+            this.errorMessage = (e.body && e.body.message) || e.message || 'Failed to run job.';
+            this.isLoading = false;
+        }
     }
 
     // ─── Donut gauge ──────────────────────────────────────────────

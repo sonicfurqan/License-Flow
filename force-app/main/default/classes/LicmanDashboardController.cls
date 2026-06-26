@@ -152,4 +152,67 @@ public with sharing class LicmanDashboardController {
             LIMIT  200
         ];
     }
+
+    /**
+     * @description Returns the status of the daily scheduled job.
+     */
+    @AuraEnabled(cacheable=false)
+    public static Map<String, Object> getSchedulerStatus() {
+        Map<String, Object> status = new Map<String, Object>{
+            'isScheduled' => false,
+            'jobId' => null,
+            'nextRun' => null,
+            'lastRun' => null,
+            'state' => null
+        };
+        
+        List<CronTrigger> jobs = [
+            SELECT Id, State, NextFireTime, PreviousFireTime 
+            FROM CronTrigger 
+            WHERE CronJobDetail.Name = 'Licman Daily Job' 
+            LIMIT 1
+        ];
+        
+        if (!jobs.isEmpty()) {
+            CronTrigger ct = jobs[0];
+            status.put('isScheduled', true);
+            status.put('jobId', ct.Id);
+            status.put('nextRun', ct.NextFireTime);
+            status.put('lastRun', ct.PreviousFireTime);
+            status.put('state', ct.State);
+        }
+        return status;
+    }
+
+    /**
+     * @description Schedules the daily job if it's not already scheduled.
+     */
+    @AuraEnabled
+    public static void scheduleJob() {
+        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'Licman Daily Job' LIMIT 1];
+        if (existing.isEmpty()) {
+            License_Settings__c cfg = License_Settings__c.getOrgDefaults();
+            String cron = (cfg != null && String.isNotBlank(cfg.Daily_Job_Cron__c)) ? cfg.Daily_Job_Cron__c : '0 0 2 * * ?';
+            System.schedule('Licman Daily Job', cron, new LicenseDailyJobSchedulable());
+        }
+    }
+
+    /**
+     * @description Aborts the currently scheduled daily job.
+     */
+    @AuraEnabled
+    public static void abortJob() {
+        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'Licman Daily Job' LIMIT 1];
+        if (!existing.isEmpty()) {
+            System.abortJob(existing[0].Id);
+        }
+    }
+
+    /**
+     * @description Runs the daily deactivation job immediately.
+     */
+    @AuraEnabled
+    public static void runJobNow() {
+        LicenseManagerService.dailyDeactivation();
+    }
 }

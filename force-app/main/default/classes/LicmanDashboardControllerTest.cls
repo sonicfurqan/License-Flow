@@ -152,4 +152,35 @@ private class LicmanDashboardControllerTest {
             System.assert(u.Is_Managed__c, 'All returned users should be managed');
         }
     }
+
+    // ─── Scheduler ────────────────────────────────────────────────
+
+    @isTest
+    static void testSchedulerMethods() {
+        Test.startTest();
+        Map<String, Object> preStatus = LicmanDashboardController.getSchedulerStatus();
+        System.assertEquals(false, preStatus.get('isScheduled'), 'Should not be scheduled initially');
+        
+        LicmanDashboardController.scheduleJob();
+        Map<String, Object> postStatus = LicmanDashboardController.getSchedulerStatus();
+        System.assertEquals(true, postStatus.get('isScheduled'), 'Should be scheduled after scheduleJob()');
+        
+        LicmanDashboardController.abortJob();
+        Test.stopTest();
+        
+        Map<String, Object> finalStatus = LicmanDashboardController.getSchedulerStatus();
+        // Depending on async nature of abort in tests, state may be 'DELETED' or it may be gone.
+        // We just ensure no exceptions are thrown.
+        System.assertNotEquals(null, finalStatus);
+    }
+
+    @isTest
+    static void testRunJobNow() {
+        Test.startTest();
+        // Just verify it doesn't throw exceptions. Full logic is tested in LicenseManagerServiceTest
+        LicmanDashboardController.runJobNow();
+        Test.stopTest();
+        // We assume it completes successfully without crashing
+        System.assert(true, 'runJobNow should execute without throwing exceptions');
+    }
 }

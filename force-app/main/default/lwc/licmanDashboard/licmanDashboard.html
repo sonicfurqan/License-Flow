@@ -90,11 +90,11 @@
             </div>
         </lightning-card>
 
-        <!-- ══ MIDDLE ROW: Gauge · Activity · Config ════════════ -->
+        <!-- ══ MIDDLE ROW: Gauge · Activity · Config · Scheduler ════════════ -->
         <div class="slds-grid slds-gutters_medium slds-wrap slds-m-bottom_medium">
 
             <!-- License Pool Donut -->
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-m-bottom_medium">
                 <lightning-card title="License Pool" icon-name="utility:routing_offline">
                     <div class="slds-card__body slds-card__body_inner slds-text-align_center">
                         <svg viewBox="0 0 200 200" class="gauge-svg" role="img"
@@ -132,7 +132,7 @@
             </div>
 
             <!-- 7-Day Activity -->
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-m-bottom_medium">
                 <lightning-card title="7-Day Activity" icon-name="utility:chart">
                     <div class="slds-card__body slds-card__body_inner">
                         <div class="activity-row">
@@ -175,7 +175,7 @@
             </div>
 
             <!-- Configuration -->
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-m-bottom_medium">
                 <lightning-card title="Configuration" icon-name="utility:setup">
                     <div class="slds-card__body slds-card__body_inner">
                         <template if:true={stats.isDryRun}>
@@ -204,6 +204,33 @@
                             <dt class="slds-dl_horizontal__label">Excluded</dt>
                             <dd class="slds-dl_horizontal__detail">{stats.excludedCount}</dd>
                         </dl>
+                    </div>
+                </lightning-card>
+            </div>
+            
+            <!-- Scheduler -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-m-bottom_medium">
+                <lightning-card title="Scheduler" icon-name="utility:clock">
+                    <div class="slds-card__body slds-card__body_inner">
+                        <dl class="slds-dl_horizontal">
+                            <dt class="slds-dl_horizontal__label">Status</dt>
+                            <dd class="slds-dl_horizontal__detail">
+                                <span class={schedulerStatusClass}>{schedulerStateLabel}</span>
+                            </dd>
+                            <dt class="slds-dl_horizontal__label">Last Run</dt>
+                            <dd class="slds-dl_horizontal__detail slds-truncate" title={formattedLastRun}>{formattedLastRun}</dd>
+                            <dt class="slds-dl_horizontal__label">Next Run</dt>
+                            <dd class="slds-dl_horizontal__detail slds-truncate" title={formattedNextRun}>{formattedNextRun}</dd>
+                        </dl>
+                        <div class="slds-m-top_medium slds-text-align_center">
+                            <template if:false={schedulerStatus.isScheduled}>
+                                <lightning-button label="Activate Scheduler" variant="brand" onclick={handleScheduleJob} icon-name="utility:play"></lightning-button>
+                            </template>
+                            <template if:true={schedulerStatus.isScheduled}>
+                                <lightning-button label="Pause / Delete" variant="destructive" onclick={handleAbortJob} icon-name="utility:stop"></lightning-button>
+                            </template>
+                            <lightning-button label="Run Now" variant="neutral" onclick={handleRunNow} icon-name="utility:forward" class="slds-m-left_xx-small"></lightning-button>
+                        </div>
                     </div>
                 </lightning-card>
             </div>

@@ -1,0 +1,263 @@
+<template>
+
+    <!-- ══ LOADING ════════════════════════════════════════════════ -->
+    <template if:true={isLoading}>
+        <div class="slds-align_absolute-center slds-p-around_large">
+            <lightning-spinner alternative-text="Loading dashboard..." size="medium"></lightning-spinner>
+        </div>
+    </template>
+
+    <!-- ══ ERROR ══════════════════════════════════════════════════ -->
+    <template if:true={hasError}>
+        <div class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_error" role="alert">
+            <lightning-icon icon-name="utility:error" size="x-small" variant="inverse"
+                           class="slds-m-right_x-small"></lightning-icon>
+            <h2>{errorMessage}</h2>
+        </div>
+    </template>
+
+    <template if:false={isLoading}>
+
+        <!-- ══ TOOLBAR ════════════════════════════════════════════ -->
+        <div class="slds-m-bottom_medium slds-clearfix">
+            <div class="slds-float_right">
+                <lightning-button
+                    label="Refresh"
+                    icon-name="utility:refresh"
+                    onclick={refreshData}>
+                </lightning-button>
+            </div>
+            <p class="slds-text-body_small slds-text-color_weak">
+                {lastRefreshedLabel}
+            </p>
+        </div>
+
+        <!-- ══ KPI TILES ══════════════════════════════════════════ -->
+        <lightning-card title="Pool Summary" icon-name="utility:people"
+                        class="slds-m-bottom_medium">
+            <div class="slds-card__body slds-card__body_inner">
+                <div class="slds-grid slds-gutters_small slds-wrap">
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-5">
+                        <div class="slds-box slds-box_x-small slds-text-align_center">
+                            <lightning-icon icon-name="utility:people"
+                                           size="small" class="slds-m-bottom_xx-small"></lightning-icon>
+                            <p class="slds-text-heading_large">{stats.totalManaged}</p>
+                            <p class="slds-text-body_small slds-text-color_weak">Total Managed</p>
+                        </div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-5">
+                        <div class="slds-box slds-box_x-small slds-text-align_center">
+                            <lightning-icon icon-name="utility:check"
+                                           size="small" variant="success"
+                                           class="slds-m-bottom_xx-small"></lightning-icon>
+                            <p class="slds-text-heading_large kpi-text-success">{stats.activeCount}</p>
+                            <p class="slds-text-body_small slds-text-color_weak">Active</p>
+                        </div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-5">
+                        <div class="slds-box slds-box_x-small slds-text-align_center">
+                            <lightning-icon icon-name="utility:pause"
+                                           size="small" class="slds-m-bottom_xx-small"></lightning-icon>
+                            <p class="slds-text-heading_large">{stats.inactiveCount}</p>
+                            <p class="slds-text-body_small slds-text-color_weak">Deactivated</p>
+                        </div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-5">
+                        <div class={availKpiClass}>
+                            <lightning-icon icon-name="utility:key"
+                                           size="small" class="slds-m-bottom_xx-small"></lightning-icon>
+                            <p class={availKpiValueClass}>{stats.availableLicenses}</p>
+                            <p class="slds-text-body_small slds-text-color_weak">
+                                Available (target ≥ {stats.minAvailable})
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-5">
+                        <div class="slds-box slds-box_x-small slds-text-align_center">
+                            <lightning-icon icon-name="utility:connected_apps"
+                                           size="small" class="slds-m-bottom_xx-small"></lightning-icon>
+                            <p class="slds-text-heading_large kpi-text-info">{stats.sessionCount}</p>
+                            <p class="slds-text-body_small slds-text-color_weak">Live Sessions</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </lightning-card>
+
+        <!-- ══ MIDDLE ROW: Gauge · Activity · Config ════════════ -->
+        <div class="slds-grid slds-gutters_medium slds-wrap slds-m-bottom_medium">
+
+            <!-- License Pool Donut -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-card title="License Pool" icon-name="utility:routing_offline">
+                    <div class="slds-card__body slds-card__body_inner slds-text-align_center">
+                        <svg viewBox="0 0 200 200" class="gauge-svg" role="img"
+                             aria-label="License pool gauge">
+                            <circle cx="100" cy="100" r="75" fill="none"
+                                    stroke="#f3f3f3" stroke-width="18"/>
+                            <circle cx="100" cy="100" r="75" fill="none"
+                                    stroke="#0176d3" stroke-width="18"
+                                    stroke-linecap="round"
+                                    style={gaugeUsedStyle}/>
+                            <circle cx="100" cy="100" r="75" fill="none"
+                                    stroke="#2e844a" stroke-width="18"
+                                    stroke-linecap="round"
+                                    style={gaugeAvailStyle}/>
+                            <text x="100" y="90" text-anchor="middle" class="gauge-num">{stats.availableLicenses}</text>
+                            <text x="100" y="108" text-anchor="middle" class="gauge-sub-text">available</text>
+                            <text x="100" y="122" text-anchor="middle" class="gauge-meta-text">of {stats.totalLicenses}</text>
+                        </svg>
+                        <div class="slds-grid slds-grid_align-center slds-gutters_small slds-m-top_small">
+                            <div class="slds-col">
+                                <span class="slds-badge">
+                                    <span class="legend-dot legend-dot--used"></span>
+                                    {stats.usedLicenses} used
+                                </span>
+                            </div>
+                            <div class="slds-col">
+                                <span class="slds-badge slds-badge_success">
+                                    <span class="legend-dot legend-dot--free"></span>
+                                    {stats.availableLicenses} free
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </lightning-card>
+            </div>
+
+            <!-- 7-Day Activity -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-card title="7-Day Activity" icon-name="utility:chart">
+                    <div class="slds-card__body slds-card__body_inner">
+                        <div class="activity-row">
+                            <span class="slds-badge activity-label">Deactivations</span>
+                            <span class="activity-count">{stats.recentDeactivations}</span>
+                            <div class="activity-bar-wrap">
+                                <div class="activity-bar activity-bar--deactivate"
+                                     style={deactivateBarStyle}></div>
+                            </div>
+                        </div>
+                        <div class="activity-row">
+                            <span class="slds-badge slds-badge_success activity-label">Reactivations</span>
+                            <span class="activity-count">{stats.recentReactivations}</span>
+                            <div class="activity-bar-wrap">
+                                <div class="activity-bar activity-bar--reactivate"
+                                     style={reactivateBarStyle}></div>
+                            </div>
+                        </div>
+                        <div class="activity-row">
+                            <span class="slds-badge activity-label activity-label--error">Errors</span>
+                            <span class="activity-count">{stats.recentErrors}</span>
+                            <div class="activity-bar-wrap">
+                                <div class="activity-bar activity-bar--error"
+                                     style={errorBarStyle}></div>
+                            </div>
+                        </div>
+                        <div class="activity-row">
+                            <span class="slds-badge activity-label">Skips</span>
+                            <span class="activity-count">{stats.recentSkips}</span>
+                            <div class="activity-bar-wrap">
+                                <div class="activity-bar activity-bar--skip"
+                                     style={skipBarStyle}></div>
+                            </div>
+                        </div>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_medium">
+                            {stats.totalSwapLogs} total log entries
+                        </p>
+                    </div>
+                </lightning-card>
+            </div>
+
+            <!-- Configuration -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-card title="Configuration" icon-name="utility:setup">
+                    <div class="slds-card__body slds-card__body_inner">
+                        <template if:true={stats.isDryRun}>
+                            <div class="slds-notify slds-notify_alert slds-theme_warning slds-m-bottom_small"
+                                 role="alert">
+                                <lightning-icon icon-name="utility:warning"
+                                               size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                Dry Run mode — no IsActive changes
+                            </div>
+                        </template>
+                        <dl class="slds-dl_horizontal">
+                            <dt class="slds-dl_horizontal__label">Status</dt>
+                            <dd class="slds-dl_horizontal__detail">
+                                <span class={systemStatusClass}>{systemStatusLabel}</span>
+                            </dd>
+                            <dt class="slds-dl_horizontal__label">Process Mode</dt>
+                            <dd class="slds-dl_horizontal__detail">{processModeLabel}</dd>
+                            <dt class="slds-dl_horizontal__label">Threshold</dt>
+                            <dd class="slds-dl_horizontal__detail">{stats.threshold}h</dd>
+                            <dt class="slds-dl_horizontal__label">Min Available</dt>
+                            <dd class="slds-dl_horizontal__detail">{stats.minAvailable}</dd>
+                            <dt class="slds-dl_horizontal__label">License Type</dt>
+                            <dd class="slds-dl_horizontal__detail">{stats.licenseType}</dd>
+                            <dt class="slds-dl_horizontal__label">Frequent Protected</dt>
+                            <dd class="slds-dl_horizontal__detail">{stats.frequentCount}</dd>
+                            <dt class="slds-dl_horizontal__label">Excluded</dt>
+                            <dd class="slds-dl_horizontal__detail">{stats.excludedCount}</dd>
+                        </dl>
+                    </div>
+                </lightning-card>
+            </div>
+        </div>
+
+        <!-- ══ BOTTOM: Swap Log + Managed Users ════════════════════ -->
+        <div class="slds-grid slds-gutters_medium slds-wrap">
+
+            <!-- Swap Log -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                <lightning-card title="Recent Swap Log" icon-name="utility:event_log">
+                    <template if:true={hasNoLogs}>
+                        <div class="slds-card__body slds-card__body_inner">
+                            <div class="slds-illustration slds-illustration_small">
+                                <p class="slds-text-body_regular slds-text-color_weak">
+                                    No swap events recorded yet.
+                                </p>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:false={hasNoLogs}>
+                        <lightning-datatable
+                            key-field="Id"
+                            data={swapLogs}
+                            columns={swapLogColumns}
+                            hide-checkbox-column
+                            max-row-selection="0">
+                        </lightning-datatable>
+                    </template>
+                </lightning-card>
+            </div>
+
+            <!-- Managed Users -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                <lightning-card title="Managed Users" icon-name="utility:people">
+                    <template if:true={hasNoUsers}>
+                        <div class="slds-card__body slds-card__body_inner">
+                            <p class="slds-text-body_regular slds-text-color_weak">
+                                No managed users enrolled — use Setup Wizard to enroll users.
+                            </p>
+                        </div>
+                    </template>
+                    <template if:false={hasNoUsers}>
+                        <lightning-datatable
+                            key-field="Id"
+                            data={managedUsers}
+                            columns={userDetailColumns}
+                            hide-checkbox-column
+                            max-row-selection="0">
+                        </lightning-datatable>
+                    </template>
+                </lightning-card>
+            </div>
+        </div>
+
+    </template>
+</template>

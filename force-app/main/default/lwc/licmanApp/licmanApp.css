@@ -1,0 +1,12 @@
+/* licmanApp — minimal overrides; SLDS provides all structural styles */
+:host { display: block; }
+
+/* slds-badge colour helpers (SLDS doesn't ship these variants natively) */
+.slds-badge_success {
+    background-color: #2e844a;
+    color: #fff;
+}
+.slds-badge_warning {
+    background-color: #a97e08;
+    color: #fff;
+}

@@ -22,6 +22,12 @@
         <div class="slds-m-bottom_medium slds-clearfix">
             <div class="slds-float_right">
                 <lightning-button
+                    label="Sync Users"
+                    icon-name="utility:sync"
+                    onclick={syncUsers}
+                    class="slds-m-right_x-small">
+                </lightning-button>
+                <lightning-button
                     label="Refresh"
                     icon-name="utility:refresh"
                     onclick={refreshData}>

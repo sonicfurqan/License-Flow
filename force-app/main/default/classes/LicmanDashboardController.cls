@@ -215,4 +215,12 @@ public with sharing class LicmanDashboardController {
     public static void runJobNow() {
         LicenseManagerService.dailyDeactivation();
     }
+
+    /**
+     * @description Runs the batch sync job to update all users in License Assignments.
+     */
+    @AuraEnabled
+    public static void syncAllUsers() {
+        Database.executeBatch(new LicenseAssignmentSyncBatch(), 200);
+    }
 }

@@ -6,6 +6,7 @@ import getSchedulerStatus    from '@salesforce/apex/LicmanDashboardController.ge
 import scheduleJob           from '@salesforce/apex/LicmanDashboardController.scheduleJob';
 import abortJob              from '@salesforce/apex/LicmanDashboardController.abortJob';
 import runJobNow             from '@salesforce/apex/LicmanDashboardController.runJobNow';
+import syncAllUsers          from '@salesforce/apex/LicmanDashboardController.syncAllUsers';
 
 // Donut geometry (r = 75, circumference ≈ 471.24)
 const R             = 75;
@@ -72,6 +73,19 @@ export default class LicmanDashboard extends LightningElement {
             this.hasError     = true;
             this.errorMessage = (e.body && e.body.message) || e.message || 'Failed to load dashboard data.';
         } finally {
+            this.isLoading = false;
+        }
+    }
+
+    async syncUsers() {
+        this.isLoading = true;
+        this.hasError = false;
+        try {
+            await syncAllUsers();
+            await this.refreshData();
+        } catch (e) {
+            this.hasError = true;
+            this.errorMessage = (e.body && e.body.message) || e.message || 'Failed to sync users.';
             this.isLoading = false;
         }
     }

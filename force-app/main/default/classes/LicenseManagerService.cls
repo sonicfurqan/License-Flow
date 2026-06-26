@@ -14,7 +14,7 @@ public without sharing class LicenseManagerService {
                 Frequent_Login_Window_Days__c = 2,
                 Frequency_Lookback_Days__c = 14,
                 Run_Async__c = true,
-                Reactivation_Grace_Minutes__c = 0
+                Reactivation_Grace_Minutes__c = 8
             );
         }
         return cfg;

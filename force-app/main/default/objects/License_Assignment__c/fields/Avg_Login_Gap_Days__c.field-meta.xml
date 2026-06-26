@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Avg_Login_Gap_Days__c</fullName>
+    <description>Computed average gap between recent logins (from LoginHistory)</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Used to determine if user is a frequent-login user</inlineHelpText>
+    <label>Login cadence (days)</label>
+    <precision>4</precision>
+    <required>false</required>
+    <scale>1</scale>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

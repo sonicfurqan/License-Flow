@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Run_Async__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Run swaps off the login transaction using Queueable</description>
+    <inlineHelpText>When checked, swap evaluation occurs asynchronously to avoid login latency</inlineHelpText>
+    <label>Async mode</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

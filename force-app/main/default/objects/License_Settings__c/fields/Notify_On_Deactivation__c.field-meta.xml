@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Notify_On_Deactivation__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Email user when they are deactivated</description>
+    <inlineHelpText>Send notification email to users when their license is deactivated</inlineHelpText>
+    <label>Notify on deactivation</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Daily_Job_Cron__c</fullName>
+    <defaultValue>&quot;0 0 2 * * ?&quot;</defaultValue>
+    <description>Cron expression for nightly deactivation job (default 2 AM)</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Standard cron format. Default: 0 0 2 * * ? (2 AM daily)</inlineHelpText>
+    <label>Daily job cron</label>
+    <length>50</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

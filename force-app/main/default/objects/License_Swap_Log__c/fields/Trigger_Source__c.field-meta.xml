@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Trigger_Source__c</fullName>
+    <description>What triggered this action: SSO_Login, Daily_Job, Manual, or Out_Of_Band</description>
+    <inlineHelpText>Origin of the action</inlineHelpText>
+    <label>Trigger Source</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>SSO_Login</fullName>
+                <default>false</default>
+                <label>SSO_Login</label>
+            </value>
+            <value>
+                <fullName>Daily_Job</fullName>
+                <default>false</default>
+                <label>Daily_Job</label>
+            </value>
+            <value>
+                <fullName>Manual</fullName>
+                <default>false</default>
+                <label>Manual</label>
+            </value>
+            <value>
+                <fullName>Out_Of_Band</fullName>
+                <default>false</default>
+                <label>Out_Of_Band</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

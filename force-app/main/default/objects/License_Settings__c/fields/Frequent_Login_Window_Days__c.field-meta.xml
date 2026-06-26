@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Frequent_Login_Window_Days__c</fullName>
+    <defaultValue>2</defaultValue>
+    <description>User logging in at least once every N days is protected from deactivation</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Frequent-login users (within this window) are protected. Typical: 1 or 2 days.</inlineHelpText>
+    <label>Frequent-login window (days)</label>
+    <precision>2</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

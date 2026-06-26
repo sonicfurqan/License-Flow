@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Managed__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Temporarily suspend management without deleting the record</description>
+    <inlineHelpText>Uncheck to exclude this user from automation without removing the record</inlineHelpText>
+    <label>Enrolled / active in pool</label>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

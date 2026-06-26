@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Has_Active_Session__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Last-known live-session state from AuthSession check</description>
+    <inlineHelpText>Indicates if the user currently has an active login session</inlineHelpText>
+    <label>Has active session</label>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

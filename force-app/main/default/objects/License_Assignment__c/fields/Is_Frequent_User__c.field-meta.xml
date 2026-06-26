@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Frequent_User__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Cached result: cadence ≤ Frequent_Login_Window_Days__c</description>
+    <inlineHelpText>User is protected from deactivation if frequent-login cadence is met</inlineHelpText>
+    <label>Is frequent user</label>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

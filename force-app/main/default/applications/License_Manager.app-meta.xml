@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>System for automated license management and pool rotation</description>
+    <formFactors>Large</formFactors>
+    <formFactors>Small</formFactors>
+    <label>License Manager</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>License_Assignment__c</tabs>
+    <tabs>License_Swap_Log__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

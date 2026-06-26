@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Require_Prior_Login__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Global flag: if true, never-logged-in users are omitted from deactivation</description>
+    <inlineHelpText>Never-logged-in users (LastLoginDate = null) are protected when checked</inlineHelpText>
+    <label>Require prior login</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

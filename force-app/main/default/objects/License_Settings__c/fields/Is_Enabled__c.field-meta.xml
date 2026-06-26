@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Enabled__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Master on/off switch for the license management system</description>
+    <inlineHelpText>Enable or disable the automated license management system</inlineHelpText>
+    <label>Enabled</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

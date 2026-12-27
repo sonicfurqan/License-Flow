@@ -1,8 +1,8 @@
 {
-  "name": "salesforce-app",
+  "name": "licenseflow",
   "private": true,
   "version": "1.0.0",
-  "description": "Salesforce App",
+  "description": "LicenseFlow license management application",
   "scripts": {
     "lint": "eslint **/{aura,lwc}/**/*.js",
     "test": "npm run test:unit",

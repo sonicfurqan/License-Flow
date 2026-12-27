@@ -6,8 +6,8 @@
         <type>Region</type>
         <itemInstances>
             <componentInstance>
-                <componentName>licmanApp</componentName>
-                <identifier>licmanApp1</identifier>
+                <componentName>licenseFlowApp</componentName>
+                <identifier>licenseFlowApp1</identifier>
             </componentInstance>
         </itemInstances>
     </flexiPageRegions>

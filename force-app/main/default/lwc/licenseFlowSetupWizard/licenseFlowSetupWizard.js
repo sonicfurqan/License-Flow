@@ -1,10 +1,10 @@
 import { LightningElement, track } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import getSettings        from '@salesforce/apex/LicmanWizardController.getSettings';
-import saveSettings       from '@salesforce/apex/LicmanWizardController.saveSettings';
+import getSettings        from '@salesforce/apex/LicenseFlowWizardController.getSettings';
+import saveSettings       from '@salesforce/apex/LicenseFlowWizardController.saveSettings';
  
-import getManagedUsers    from '@salesforce/apex/LicmanWizardController.getManagedUsers';
-import getLicenseCapacity from '@salesforce/apex/LicmanWizardController.getLicenseCapacity';
+import getManagedUsers    from '@salesforce/apex/LicenseFlowWizardController.getManagedUsers';
+import getLicenseCapacity from '@salesforce/apex/LicenseFlowWizardController.getLicenseCapacity';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ const PROCESS_MODES = [
     }
 ];
 
-export default class LicmanSetupWizard extends LightningElement {
+export default class LicenseFlowSetupWizard extends LightningElement {
 
     // ─── Datatable column definitions ──────────────────────────────────────
     searchResultColumns = [

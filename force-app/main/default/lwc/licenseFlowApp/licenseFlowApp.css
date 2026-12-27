@@ -1,4 +1,4 @@
-/* licmanApp — minimal overrides; SLDS provides all structural styles */
+/* licenseFlowApp — minimal overrides; SLDS provides all structural styles */
 :host { display: block; }
 
 /* slds-badge colour helpers (SLDS doesn't ship these variants natively) */

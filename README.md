@@ -1,58 +1,137 @@
-# Salesforce DX Project
+# LicenseFlow
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+LicenseFlow is a Salesforce DX application that manages a rotating pool of Salesforce user licenses. It identifies inactive managed users, protects users with active sessions or frequent-login behavior, frees licenses when availability falls below a configured target, and reactivates users through SSO/JIT or an authenticated REST endpoint.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+The repository includes Apex automation, custom objects and settings, a Lightning dashboard, a setup wizard, and Apex test classes.
+
+## Core Behavior
+
+- `License_Assignment__c` is the source of truth for managed users.
+- `License_Settings__c` stores org-wide thresholds and process settings.
+- `LicenseManagerService` calculates real license availability and runs the deactivation/reactivation logic.
+- Effective inactivity uses the latest of login activity, password-change activity, and assignment-level activity.
+- The system protects live sessions, excluded users, and inactive or non-internal users as applicable.
+- The keep-warm policy protects frequent-login users first, while still allowing them to be selected when the license deficit requires it.
+- `License_Swap_Log__c` records deactivation, reactivation, skip, and error decisions.
+
+## User Interface
+
+The `licenseFlowApp` Lightning component provides two tabs:
+
+- **Dashboard**: license capacity, active/inactive managed-user counts, live sessions, frequent users, scheduler status, and recent swap logs.
+- **Setup Wizard**: process mode, inactivity threshold, license target, notification and dry-run settings, scheduling, out-of-band access, and managed-user review.
 
 ## Prerequisites
 
-Before you start, make sure you have:
-
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+- Salesforce CLI
+- VS Code with the Salesforce Extension Pack
+- A Salesforce Dev Hub for scratch org creation
+- A Salesforce org or scratch org with Lightning Experience enabled
+- SAML or another supported SSO configuration for JIT reactivation
 
 ## Project Structure
 
-Your DX project follows this structure:
+```text
+force-app/main/default/
+├── applications/       Lightning application metadata
+├── classes/            Apex services, controllers, JIT, REST, jobs, and tests
+├── flexipages/         Lightning page layout
+├── lwc/                licenseFlowApp, licenseFlowDashboard, licenseFlowSetupWizard
+├── objects/            License settings, assignments, and audit logs
+├── permissionsets/     Admin and viewer permissions
+├── tabs/               License manager tabs
+└── triggers/           User trigger integration
+config/                 Scratch-org definition
+scripts/apex|soql/      Apex and SOQL examples
+docs/                   Detailed design specification
+```
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+## Setup
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+1. Authenticate with a Salesforce org:
 
-## Get Started
+   ```sh
+   sf org login web --alias licenseflow-dev
+   sf org open --target-org licenseflow-dev
+   ```
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+2. Create and open a scratch org:
 
-## Common Salesforce CLI Commands
+   ```sh
+   sf org create scratch --definition-file config/project-scratch-def.json --alias licenseflow-scratch --set-default
+   ```
 
-Here are common CLI commands that you'll use the most:
+3. Deploy the project:
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+   ```sh
+   sf project deploy start --target-org licenseflow-scratch
+   ```
 
-## Use Agentforce Vibes to Build Lightning Apps
+4. Open the LicenseFlow application, run the Setup Wizard, configure the license type and thresholds, and enroll users.
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+Use `sf project deploy start --dry-run --target-org <alias>` for a metadata validation check before deployment.
 
-## Additional Resources
+## GitHub Deployment
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+LicenseFlow can be deployed as unmanaged metadata from a GitHub repository with the GitHub Salesforce Deploy Tool:
+
+```text
+https://githubsfdeploy.herokuapp.com/
+```
+
+Enter the GitHub repository and branch in the tool and authorize the destination Salesforce org. Use a branch that contains the complete `force-app/main/default` metadata, the `package.xml` manifest, and `sfdx-project.json`.
+
+The repository itself is not a Salesforce managed-package artifact. GitHub Salesforce Deploy deploys the source as unmanaged metadata in the destination org.
+
+## Development Commands
+
+Install the JavaScript and test dependencies:
+
+```sh
+npm install
+```
+
+Run available local checks:
+
+```sh
+npm run lint
+npm run prettier:verify
+npm run test:unit
+npm run test:unit:coverage
+```
+
+Run local Apex tests from Salesforce CLI:
+
+```sh
+sf apex run test --test-level RunLocalTests --target-org <alias> --wait 30
+```
+
+## Reactivation Entry Points
+
+- **SAML JIT**: `LicenseJitHandler` matches a federation identifier or email, activates the user, and enqueues pool enforcement.
+- **REST**: `LicenseManagerRestApi` exposes `POST /services/apexrest/licenseflow/v1/reactivate` and accepts Email, Username, or FederationIdentifier.
+- **Daily scheduled job**: `LicenseDailyJobSchedulable` calls the central pool evaluation.
+- **Queueable and batch processing**: `LicenseSwapQueueable` and `LicenseAssignmentSyncBatch` handle asynchronous enforcement and assignment synchronization.
+
+The REST and JIT entry points require appropriate Salesforce authentication, sharing, and permission configuration. The standard username/password login page cannot reactivate an inactive Salesforce user.
+
+## Design Reference
+
+See [docs/license-management-design.md](docs/license-management-design.md) for the detailed functional specification, data model, eligibility algorithm, and platform constraints.
+
+## REST Example
+
+```http
+POST /services/apexrest/licenseflow/v1/reactivate
+Content-Type: application/json
+Authorization: Bearer <authenticated-session-or-connected-app-token>
+
+{
+  "identifier": "jdoe@example.com",
+  "identifierType": "Email",
+  "reason": "Slack reactivation"
+}
+```
+
+The endpoint response reports `reactivated`, `already_active`, `not_managed`, or `error`.
 

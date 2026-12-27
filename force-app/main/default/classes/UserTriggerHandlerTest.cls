@@ -17,8 +17,8 @@ private class UserTriggerHandlerTest {
         User u = new User(
             FirstName = 'Test',
             LastName = 'User',
-            Email = 'testuser1@licman.example.com',
-            Username = 'testuser1@licman.example.com.' + UserInfo.getOrganizationId(),
+            Email = 'testuser1@licenseflow.example.com',
+            Username = 'testuser1@licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias = 'tuser1',
             TimeZoneSidKey = 'America/New_York',
             LocaleSidKey = 'en_US',
@@ -37,9 +37,12 @@ private class UserTriggerHandlerTest {
         insert assign;
 
         Test.startTest();
-        // Manually activate
-        u.IsActive = true;
-        update u;
+        // Manually activate in a separate setup-object context.
+        User runner = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId() LIMIT 1];
+        System.runAs(runner) {
+            u.IsActive = true;
+            update u;
+        }
         Test.stopTest();
 
         License_Assignment__c updatedAssign = [SELECT Status__c, Reactivated_At__c FROM License_Assignment__c WHERE Id = :assign.Id];
@@ -53,8 +56,8 @@ private class UserTriggerHandlerTest {
         User u = new User(
             FirstName = 'Test2',
             LastName = 'User2',
-            Email = 'testuser2@licman.example.com',
-            Username = 'testuser2@licman.example.com.' + UserInfo.getOrganizationId(),
+            Email = 'testuser2@licenseflow.example.com',
+            Username = 'testuser2@licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias = 'tuser2',
             TimeZoneSidKey = 'America/New_York',
             LocaleSidKey = 'en_US',
@@ -73,9 +76,12 @@ private class UserTriggerHandlerTest {
         insert assign;
 
         Test.startTest();
-        // Manually deactivate
-        u.IsActive = false;
-        update u;
+        // Manually deactivate in a separate setup-object context.
+        User runner = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId() LIMIT 1];
+        System.runAs(runner) {
+            u.IsActive = false;
+            update u;
+        }
         Test.stopTest();
 
         License_Assignment__c updatedAssign = [SELECT Status__c, Deactivated_At__c, Reason__c FROM License_Assignment__c WHERE Id = :assign.Id];
@@ -89,8 +95,8 @@ private class UserTriggerHandlerTest {
         User u = new User(
             FirstName = 'Test3',
             LastName = 'User3',
-            Email = 'testuser3@licman.example.com',
-            Username = 'testuser3@licman.example.com.' + UserInfo.getOrganizationId(),
+            Email = 'testuser3@licenseflow.example.com',
+            Username = 'testuser3@licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias = 'tuser3',
             TimeZoneSidKey = 'America/New_York',
             LocaleSidKey = 'en_US',
@@ -110,8 +116,11 @@ private class UserTriggerHandlerTest {
 
         Test.startTest();
         LicenseManagerService.isSystemProcessing = true;
-        u.IsActive = false;
-        update u;
+        User runner = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId() LIMIT 1];
+        System.runAs(runner) {
+            u.IsActive = false;
+            update u;
+        }
         LicenseManagerService.isSystemProcessing = false;
         Test.stopTest();
 

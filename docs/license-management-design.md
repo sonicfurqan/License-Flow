@@ -1,6 +1,6 @@
 # Automated User License Management System — Design Specification
 
-**Project:** `licman` (Salesforce DX)
+**Project:** `licenseflow` (Salesforce DX)
 **Status:** Draft v1.1
 **Audience:** Salesforce architects, Apex developers, system administrators
 **Platform:** Salesforce (Apex, Custom Settings, SSO/SAML JIT, `AuthSession`, Scheduled Apex, REST)
@@ -115,7 +115,7 @@ a portal, an IdP pre-auth hook, an email "Get back in" link, a mobile app, an iP
 reactivate a managed user *before* they initiate SSO — useful when reactivation must be triggered
 outside the auth handshake.
 
-- **Transport:** Apex REST resource, e.g. `POST /services/apexrest/licman/v1/reactivate`.
+- **Transport:** Apex REST resource, e.g. `POST /services/apexrest/licenseflow/v1/reactivate`.
 - **Identity:** the caller supplies a stable user identifier (federation ID, username, or email);
   the service resolves it to a managed `License_Assignment__c`.
 - **Authentication of the request (required):** the endpoint is protected by one of —
@@ -129,7 +129,7 @@ outside the auth handshake.
   tokens), and full `License_Swap_Log__c` auditing with `Trigger_Source__c = Out_Of_Band`.
 
 ```http
-POST /services/apexrest/licman/v1/reactivate
+POST /services/apexrest/licenseflow/v1/reactivate
 Authorization: Bearer <connected-app-or-signed-token>
 Content-Type: application/json
 
@@ -435,7 +435,7 @@ Provision via anonymous Apex (admin-runnable):
 
 ```apex
 String cron = License_Settings__c.getOrgDefaults().Daily_Job_Cron__c;
-System.schedule('Licman Daily Deactivation', cron, new LicenseDailyJobSchedulable());
+System.schedule('LicenseFlow Daily Deactivation', cron, new LicenseDailyJobSchedulable());
 ```
 
 - Cron is admin-configurable (§5.1) and set during the Setup Wizard.
@@ -492,7 +492,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant EXT as External system (Slack/iPaaS/email)
-    participant API as Apex REST /licman/v1/reactivate
+    participant API as Apex REST /licenseflow/v1/reactivate
     participant SVC as LicenseManagerService
     participant SF as Salesforce
     EXT->>API: POST {identifier} + auth token

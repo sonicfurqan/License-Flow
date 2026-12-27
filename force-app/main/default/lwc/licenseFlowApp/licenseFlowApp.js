@@ -1,7 +1,7 @@
 import { LightningElement, track } from 'lwc';
-import getDashboardStats from '@salesforce/apex/LicmanDashboardController.getDashboardStats';
+import getDashboardStats from '@salesforce/apex/LicenseFlowDashboardController.getDashboardStats';
 
-export default class LicmanApp extends LightningElement {
+export default class LicenseFlowApp extends LightningElement {
     @track activeTab  = 'dashboard';
     @track isEnabled  = true;
     @track isDryRun   = false;

@@ -1,5 +1,5 @@
 @isTest
-private class LicmanDashboardControllerTest {
+private class LicenseFlowDashboardControllerTest {
 
     // ─── Setup ────────────────────────────────────────────────────
     @testSetup
@@ -20,8 +20,8 @@ private class LicmanDashboardControllerTest {
         User u = new User(
             FirstName         = 'Dash',
             LastName          = 'Test',
-            Email             = 'dashtest@test.licman.example.com',
-            Username          = 'dashtest@test.licman.example.com.' + UserInfo.getOrganizationId(),
+            Email             = 'dashtest@test.licenseflow.example.com',
+            Username          = 'dashtest@test.licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias             = 'dashtest',
             TimeZoneSidKey    = 'America/New_York',
             LocaleSidKey      = 'en_US',
@@ -65,7 +65,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetDashboardStats_returnsAllKeys() {
         Test.startTest();
-        Map<String, Object> stats = LicmanDashboardController.getDashboardStats();
+        Map<String, Object> stats = LicenseFlowDashboardController.getDashboardStats();
         Test.stopTest();
 
         System.assertNotEquals(null, stats, 'Stats must not be null');
@@ -81,7 +81,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetDashboardStats_isEnabled() {
         Test.startTest();
-        Map<String, Object> stats = LicmanDashboardController.getDashboardStats();
+        Map<String, Object> stats = LicenseFlowDashboardController.getDashboardStats();
         Test.stopTest();
         System.assertEquals(true, stats.get('isEnabled'), 'isEnabled should be true from setup');
     }
@@ -89,7 +89,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetDashboardStats_countsManaged() {
         Test.startTest();
-        Map<String, Object> stats = LicmanDashboardController.getDashboardStats();
+        Map<String, Object> stats = LicenseFlowDashboardController.getDashboardStats();
         Test.stopTest();
         System.assert((Integer) stats.get('totalManaged') >= 1, 'Should have at least 1 managed user');
     }
@@ -97,7 +97,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetDashboardStats_7dayActivity() {
         Test.startTest();
-        Map<String, Object> stats = LicmanDashboardController.getDashboardStats();
+        Map<String, Object> stats = LicenseFlowDashboardController.getDashboardStats();
         Test.stopTest();
         System.assert((Integer) stats.get('recentDeactivations') >= 1, 'Should count deactivation log');
         System.assert((Integer) stats.get('recentReactivations') >= 1, 'Should count reactivation log');
@@ -108,7 +108,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetRecentSwapLogs_returnsRecords() {
         Test.startTest();
-        List<License_Swap_Log__c> logs = LicmanDashboardController.getRecentSwapLogs(10);
+        List<License_Swap_Log__c> logs = LicenseFlowDashboardController.getRecentSwapLogs(10);
         Test.stopTest();
         System.assertNotEquals(null, logs);
         System.assert(logs.size() >= 2, 'Should return the 2 inserted log records');
@@ -117,7 +117,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetRecentSwapLogs_defaultLimit() {
         Test.startTest();
-        List<License_Swap_Log__c> logs = LicmanDashboardController.getRecentSwapLogs(null);
+        List<License_Swap_Log__c> logs = LicenseFlowDashboardController.getRecentSwapLogs(null);
         Test.stopTest();
         System.assertNotEquals(null, logs);
     }
@@ -125,7 +125,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetRecentSwapLogs_zeroLimit() {
         Test.startTest();
-        List<License_Swap_Log__c> logs = LicmanDashboardController.getRecentSwapLogs(0);
+        List<License_Swap_Log__c> logs = LicenseFlowDashboardController.getRecentSwapLogs(0);
         Test.stopTest();
         System.assertNotEquals(null, logs);
     }
@@ -135,7 +135,7 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testGetManagedUserDetails_returnsUsers() {
         Test.startTest();
-        List<License_Assignment__c> users = LicmanDashboardController.getManagedUserDetails();
+        List<License_Assignment__c> users = LicenseFlowDashboardController.getManagedUserDetails();
         Test.stopTest();
         System.assertNotEquals(null, users);
         System.assert(users.size() >= 1, 'Should return at least 1 managed user');
@@ -146,7 +146,7 @@ private class LicmanDashboardControllerTest {
     static void testGetManagedUserDetails_onlyManaged() {
         // All returned records must be Is_Managed__c = true
         Test.startTest();
-        List<License_Assignment__c> users = LicmanDashboardController.getManagedUserDetails();
+        List<License_Assignment__c> users = LicenseFlowDashboardController.getManagedUserDetails();
         Test.stopTest();
         for (License_Assignment__c u : users) {
             System.assert(u.Is_Managed__c, 'All returned users should be managed');
@@ -158,17 +158,17 @@ private class LicmanDashboardControllerTest {
     @isTest
     static void testSchedulerMethods() {
         Test.startTest();
-        Map<String, Object> preStatus = LicmanDashboardController.getSchedulerStatus();
+        Map<String, Object> preStatus = LicenseFlowDashboardController.getSchedulerStatus();
         System.assertEquals(false, preStatus.get('isScheduled'), 'Should not be scheduled initially');
         
-        LicmanDashboardController.scheduleJob();
-        Map<String, Object> postStatus = LicmanDashboardController.getSchedulerStatus();
+        LicenseFlowDashboardController.scheduleJob();
+        Map<String, Object> postStatus = LicenseFlowDashboardController.getSchedulerStatus();
         System.assertEquals(true, postStatus.get('isScheduled'), 'Should be scheduled after scheduleJob()');
         
-        LicmanDashboardController.abortJob();
+        LicenseFlowDashboardController.abortJob();
         Test.stopTest();
         
-        Map<String, Object> finalStatus = LicmanDashboardController.getSchedulerStatus();
+        Map<String, Object> finalStatus = LicenseFlowDashboardController.getSchedulerStatus();
         // Depending on async nature of abort in tests, state may be 'DELETED' or it may be gone.
         // We just ensure no exceptions are thrown.
         System.assertNotEquals(null, finalStatus);
@@ -178,7 +178,7 @@ private class LicmanDashboardControllerTest {
     static void testRunJobNow() {
         Test.startTest();
         // Just verify it doesn't throw exceptions. Full logic is tested in LicenseManagerServiceTest
-        LicmanDashboardController.runJobNow();
+        LicenseFlowDashboardController.runJobNow();
         Test.stopTest();
         // We assume it completes successfully without crashing
         System.assert(true, 'runJobNow should execute without throwing exceptions');

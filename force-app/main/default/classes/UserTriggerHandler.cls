@@ -33,35 +33,7 @@ public without sharing class UserTriggerHandler {
         allChangedIds.addAll(manuallyActivatedIds);
         allChangedIds.addAll(manuallyDeactivatedIds);
 
-        List<License_Assignment__c> assignments = [
-            SELECT Id, User__c, Status__c
-            FROM License_Assignment__c
-            WHERE User__c IN :allChangedIds AND Is_Managed__c = true
-        ];
-
-        if (assignments.isEmpty()) {
-            return;
-        }
-
-        List<License_Assignment__c> toUpdate = new List<License_Assignment__c>();
-
-        for (License_Assignment__c a : assignments) {
-            if (manuallyActivatedIds.contains(a.User__c)) {
-                a.Status__c = 'Active';
-                a.Reactivated_At__c = System.now();
-                a.Last_Activity__c = System.now();
-                toUpdate.add(a);
-            } else if (manuallyDeactivatedIds.contains(a.User__c)) {
-                a.Status__c = 'Deactivated_Manual';
-                a.Deactivated_At__c = System.now();
-                a.Reason__c = 'Manual';
-                toUpdate.add(a);
-            }
-        }
-
-        if (!toUpdate.isEmpty()) {
-            update toUpdate;
-        }
+        updateAssignmentsAsync(manuallyActivatedIds, manuallyDeactivatedIds);
 
         // If an admin manually activated a managed user, they consumed a license.
         // We might be over our license pool limit, so we should asynchronously enforce the pool.
@@ -71,5 +43,35 @@ public without sharing class UserTriggerHandler {
                 System.enqueueJob(new LicenseSwapQueueable(LicenseManagerService.TriggerSource.Manual.name()));
             }
         }
+    }
+
+    @future
+    private static void updateAssignmentsAsync(Set<Id> manuallyActivatedIds, Set<Id> manuallyDeactivatedIds) {
+        Set<Id> allChangedIds = new Set<Id>();
+        allChangedIds.addAll(manuallyActivatedIds);
+        allChangedIds.addAll(manuallyDeactivatedIds);
+
+        List<License_Assignment__c> assignments = [
+            SELECT Id, User__c, Status__c
+            FROM License_Assignment__c
+            WHERE User__c IN :allChangedIds AND Is_Managed__c = true
+        ];
+
+        List<License_Assignment__c> toUpdate = new List<License_Assignment__c>();
+        for (License_Assignment__c assignment : assignments) {
+            if (manuallyActivatedIds.contains(assignment.User__c)) {
+                assignment.Status__c = 'Active';
+                assignment.Reactivated_At__c = System.now();
+                assignment.Last_Activity__c = System.now();
+                toUpdate.add(assignment);
+            } else if (manuallyDeactivatedIds.contains(assignment.User__c)) {
+                assignment.Status__c = 'Deactivated_Manual';
+                assignment.Deactivated_At__c = System.now();
+                assignment.Reason__c = 'Manual';
+                toUpdate.add(assignment);
+            }
+        }
+
+        if (!toUpdate.isEmpty()) update toUpdate;
     }
 }

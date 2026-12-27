@@ -1,14 +1,14 @@
 @isTest
-private class LicmanWizardControllerTest {
+private class LicenseFlowWizardControllerTest {
 
     // ─── Shared test user factory ─────────────────────────────────
     private static User makeUser(String alias) {
         Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         return new User(
-            FirstName          = 'Licman',
+            FirstName          = 'LicenseFlow',
             LastName           = alias,
-            Email              = alias + '@test.licman.example.com',
-            Username           = alias + '@test.licman.example.com.' + UserInfo.getOrganizationId(),
+            Email              = alias + '@test.licenseflow.example.com',
+            Username           = alias + '@test.licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias              = alias.left(8),
             TimeZoneSidKey     = 'America/New_York',
             LocaleSidKey       = 'en_US',
@@ -23,7 +23,7 @@ private class LicmanWizardControllerTest {
     @isTest
     static void testGetSettings_returnsDefaults() {
         Test.startTest();
-        License_Settings__c cfg = LicmanWizardController.getSettings();
+        License_Settings__c cfg = LicenseFlowWizardController.getSettings();
         Test.stopTest();
 
         System.assertNotEquals(null, cfg, 'Settings must not be null');
@@ -42,7 +42,7 @@ private class LicmanWizardControllerTest {
         upsert existing;
 
         Test.startTest();
-        License_Settings__c cfg = LicmanWizardController.getSettings();
+        License_Settings__c cfg = LicenseFlowWizardController.getSettings();
         Test.stopTest();
 
         System.assertEquals(12, cfg.Inactivity_Threshold_Hours__c, 'Should return upserted threshold');
@@ -50,12 +50,12 @@ private class LicmanWizardControllerTest {
 
     @isTest
     static void testSaveSettings() {
-        License_Settings__c cfg = LicmanWizardController.getSettings();
+        License_Settings__c cfg = LicenseFlowWizardController.getSettings();
         cfg.Inactivity_Threshold_Hours__c = 8;
         cfg.Min_Available_Licenses__c     = 2;
 
         Test.startTest();
-        LicmanWizardController.saveSettings(cfg);
+        LicenseFlowWizardController.saveSettings(cfg);
         Test.stopTest();
 
         License_Settings__c saved = License_Settings__c.getOrgDefaults();
@@ -71,7 +71,7 @@ private class LicmanWizardControllerTest {
         insert u;
 
         Test.startTest();
-        Integer count = LicmanWizardController.enrollUsers(new List<Id>{ u.Id });
+        Integer count = LicenseFlowWizardController.enrollUsers(new List<Id>{ u.Id });
         Test.stopTest();
 
         System.assertEquals(1, count, 'Should enroll 1 user');
@@ -89,7 +89,7 @@ private class LicmanWizardControllerTest {
         insert new License_Assignment__c(User__c = u.Id, Is_Managed__c = true, Status__c = 'Active');
 
         Test.startTest();
-        Integer count = LicmanWizardController.enrollUsers(new List<Id>{ u.Id });
+        Integer count = LicenseFlowWizardController.enrollUsers(new List<Id>{ u.Id });
         Test.stopTest();
 
         System.assertEquals(0, count, 'Should not enroll already-managed user');
@@ -98,7 +98,7 @@ private class LicmanWizardControllerTest {
     @isTest
     static void testEnrollUsers_emptyList() {
         Test.startTest();
-        Integer count = LicmanWizardController.enrollUsers(new List<Id>());
+        Integer count = LicenseFlowWizardController.enrollUsers(new List<Id>());
         Test.stopTest();
         System.assertEquals(0, count);
     }
@@ -113,7 +113,7 @@ private class LicmanWizardControllerTest {
         insert la;
 
         Test.startTest();
-        LicmanWizardController.unenrollUser(la.Id);
+        LicenseFlowWizardController.unenrollUser(la.Id);
         Test.stopTest();
 
         System.assertEquals(0,
@@ -130,7 +130,7 @@ private class LicmanWizardControllerTest {
         insert u;
 
         Test.startTest();
-        List<User> results = LicmanWizardController.searchUsers('wiz_srch');
+        List<User> results = LicenseFlowWizardController.searchUsers('wiz_srch');
         Test.stopTest();
 
         System.assertNotEquals(null, results, 'Search results not null');
@@ -149,7 +149,7 @@ private class LicmanWizardControllerTest {
         insert new License_Assignment__c(User__c = u.Id, Is_Managed__c = true, Status__c = 'Active');
 
         Test.startTest();
-        List<User> results = LicmanWizardController.searchUsers('wiz_excl');
+        List<User> results = LicenseFlowWizardController.searchUsers('wiz_excl');
         Test.stopTest();
 
         for (User r : results) {
@@ -166,7 +166,7 @@ private class LicmanWizardControllerTest {
         insert new License_Assignment__c(User__c = u.Id, Is_Managed__c = true, Status__c = 'Active');
 
         Test.startTest();
-        List<License_Assignment__c> result = LicmanWizardController.getManagedUsers();
+        List<License_Assignment__c> result = LicenseFlowWizardController.getManagedUsers();
         Test.stopTest();
 
         System.assert(result.size() >= 1, 'Should return at least one managed user');
@@ -177,7 +177,7 @@ private class LicmanWizardControllerTest {
     @isTest
     static void testGetLicenseCapacity() {
         Test.startTest();
-        Map<String, Object> cap = LicmanWizardController.getLicenseCapacity();
+        Map<String, Object> cap = LicenseFlowWizardController.getLicenseCapacity();
         Test.stopTest();
 
         System.assertNotEquals(null, cap);
@@ -186,18 +186,13 @@ private class LicmanWizardControllerTest {
         System.assert(cap.containsKey('availableLicenses'), 'Should have availableLicenses');
     }
 
-    // ─── Schedule stub ────────────────────────────────────────────
+    // ─── Scheduling ───────────────────────────────────────────────
 
     @isTest
-    static void testScheduleJob_throwsStub() {
+    static void testScheduleJob() {
         Test.startTest();
-        Boolean threw = false;
-        try {
-            LicmanWizardController.scheduleJob('0 0 2 * * ?');
-        } catch (AuraHandledException e) {
-            threw = true;
-        }
+        String jobId = LicenseFlowWizardController.scheduleJob('0 0 2 * * ?');
         Test.stopTest();
-        System.assert(threw, 'scheduleJob stub should throw AuraHandledException');
+        System.assertNotEquals(null, jobId, 'Scheduled job ID should be returned');
     }
 }

@@ -8,14 +8,14 @@
                     <div class="slds-media">
                         <div class="slds-media__figure slds-media__figure_fixed-width slds-align_absolute-center">
                             <lightning-icon icon-name="utility:routing_offline" size="medium"
-                                           alternative-text="License Manager"></lightning-icon>
+                                           alternative-text="LicenseFlow"></lightning-icon>
                         </div>
                         <div class="slds-media__body">
                             <div class="slds-page-header__name">
                                 <div class="slds-page-header__name-title">
                                     <h1>
                                         <span class="slds-page-header__title slds-truncate">
-                                            License Manager
+                                            LicenseFlow
                                         </span>
                                     </h1>
                                 </div>
@@ -60,12 +60,12 @@
         <!-- ══ TABSET ═══════════════════════════════════════════════ -->
         <lightning-tabset active-tab-value={activeTab}>
             <lightning-tab label="Dashboard" value="dashboard" icon-name="utility:metrics">
-                <c-licman-dashboard></c-licman-dashboard>
+                <c-license-flow-dashboard></c-license-flow-dashboard>
             </lightning-tab>
             <lightning-tab label="Setup Wizard" value="setup" icon-name="utility:setup">
-                <c-licman-setup-wizard
+                <c-license-flow-setup-wizard
                     onsettingssaved={handleSettingsSaved}>
-                </c-licman-setup-wizard>
+                </c-license-flow-setup-wizard>
             </lightning-tab>
         </lightning-tabset>
 

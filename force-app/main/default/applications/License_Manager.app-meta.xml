@@ -7,10 +7,10 @@
     <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
     <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
     <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
-    <label>License Manager</label>
+    <label>LicenseFlow</label>
     <navType>Standard</navType>
     <tabs>standard-home</tabs>
-    <tabs>Licman_Home</tabs>
+    <tabs>LicenseFlow_Home</tabs>
     <tabs>License_Assignment__c</tabs>
     <tabs>License_Swap_Log__c</tabs>
     <uiType>Lightning</uiType>

@@ -1,9 +1,9 @@
 /**
- * @description Controller for the Licman Dashboard LWC.
+ * @description Controller for the LicenseFlow Dashboard LWC.
  *              Aggregates KPI stats from License_Assignment__c, License_Swap_Log__c,
  *              and UserLicense. All methods are non-cacheable for live data.
  */
-public with sharing class LicmanDashboardController {
+public with sharing class LicenseFlowDashboardController {
 
     /**
      * @description Aggregated dashboard stats: pool health, license capacity,
@@ -167,9 +167,9 @@ public with sharing class LicmanDashboardController {
         };
         
         List<CronTrigger> jobs = [
-            SELECT Id, State, NextFireTime, PreviousFireTime 
-            FROM CronTrigger 
-            WHERE CronJobDetail.Name = 'Licman Daily Job' 
+            SELECT Id, State, NextFireTime, PreviousFireTime
+            FROM CronTrigger
+            WHERE CronJobDetail.Name = 'LicenseFlow Daily Job'
             LIMIT 1
         ];
         
@@ -189,11 +189,11 @@ public with sharing class LicmanDashboardController {
      */
     @AuraEnabled
     public static void scheduleJob() {
-        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'Licman Daily Job' LIMIT 1];
+        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job' LIMIT 1];
         if (existing.isEmpty()) {
             License_Settings__c cfg = License_Settings__c.getOrgDefaults();
             String cron = (cfg != null && String.isNotBlank(cfg.Daily_Job_Cron__c)) ? cfg.Daily_Job_Cron__c : '0 0 2 * * ?';
-            System.schedule('Licman Daily Job', cron, new LicenseDailyJobSchedulable());
+            System.schedule('LicenseFlow Daily Job', cron, new LicenseDailyJobSchedulable());
         }
     }
 
@@ -202,7 +202,7 @@ public with sharing class LicmanDashboardController {
      */
     @AuraEnabled
     public static void abortJob() {
-        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'Licman Daily Job' LIMIT 1];
+        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job' LIMIT 1];
         if (!existing.isEmpty()) {
             System.abortJob(existing[0].Id);
         }

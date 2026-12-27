@@ -1,12 +1,12 @@
 import { LightningElement, track } from 'lwc';
-import getDashboardStats     from '@salesforce/apex/LicmanDashboardController.getDashboardStats';
-import getRecentSwapLogs     from '@salesforce/apex/LicmanDashboardController.getRecentSwapLogs';
-import getManagedUserDetails from '@salesforce/apex/LicmanDashboardController.getManagedUserDetails';
-import getSchedulerStatus    from '@salesforce/apex/LicmanDashboardController.getSchedulerStatus';
-import scheduleJob           from '@salesforce/apex/LicmanDashboardController.scheduleJob';
-import abortJob              from '@salesforce/apex/LicmanDashboardController.abortJob';
-import runJobNow             from '@salesforce/apex/LicmanDashboardController.runJobNow';
-import syncAllUsers          from '@salesforce/apex/LicmanDashboardController.syncAllUsers';
+import getDashboardStats     from '@salesforce/apex/LicenseFlowDashboardController.getDashboardStats';
+import getRecentSwapLogs     from '@salesforce/apex/LicenseFlowDashboardController.getRecentSwapLogs';
+import getManagedUserDetails from '@salesforce/apex/LicenseFlowDashboardController.getManagedUserDetails';
+import getSchedulerStatus    from '@salesforce/apex/LicenseFlowDashboardController.getSchedulerStatus';
+import scheduleJob           from '@salesforce/apex/LicenseFlowDashboardController.scheduleJob';
+import abortJob              from '@salesforce/apex/LicenseFlowDashboardController.abortJob';
+import runJobNow             from '@salesforce/apex/LicenseFlowDashboardController.runJobNow';
+import syncAllUsers          from '@salesforce/apex/LicenseFlowDashboardController.syncAllUsers';
 
 // Donut geometry (r = 75, circumference ≈ 471.24)
 const R             = 75;
@@ -20,7 +20,7 @@ const STATUS_LABEL = {
     Excluded              : 'Excluded'
 };
 
-export default class LicmanDashboard extends LightningElement {
+export default class LicenseFlowDashboard extends LightningElement {
 
     // ─── lightning-datatable column definitions ────────────────────
     swapLogColumns = [

@@ -1,4 +1,4 @@
-@RestResource(urlMapping='/licman/v1/reactivate')
+@RestResource(urlMapping='/licenseflow/v1/reactivate')
 global with sharing class LicenseManagerRestApi {
 
     @HttpPost
@@ -6,6 +6,12 @@ global with sharing class LicenseManagerRestApi {
         ResponseWrapper res = new ResponseWrapper();
         
         try {
+            License_Settings__c cfg = LicenseManagerService.getSettings();
+            if (!cfg.Out_Of_Band_Enabled__c) {
+                res.status = 'error';
+                res.message = 'Out-of-band reactivation is disabled.';
+                return res;
+            }
             List<User> users;
             if (identifierType == 'Email') {
                 users = [SELECT Id, IsActive FROM User WHERE Email = :identifier AND UserType = 'Standard' LIMIT 1];

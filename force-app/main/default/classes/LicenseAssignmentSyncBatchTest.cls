@@ -17,8 +17,8 @@ private class LicenseAssignmentSyncBatchTest {
         User u = new User(
             FirstName = 'Batch',
             LastName = 'Test',
-            Email = 'batchtest@licman.example.com',
-            Username = 'batchtest@licman.example.com.' + UserInfo.getOrganizationId(),
+            Email = 'batchtest@licenseflow.example.com',
+            Username = 'batchtest@licenseflow.example.com.' + UserInfo.getOrganizationId(),
             Alias = 'btest',
             TimeZoneSidKey = 'America/New_York',
             LocaleSidKey = 'en_US',

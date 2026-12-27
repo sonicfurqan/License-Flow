@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Always_Keep</fullName>
+    <columns>NAME</columns>
+    <columns>User__c</columns>
+    <columns>Status__c</columns>
+    <columns>Last_Activity__c</columns>
+    <columns>Is_Frequent_User__c</columns>
+    <columns>Has_Active_Session__c</columns>
+    <columns>Is_Excluded__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Is_Excluded__c</field>
+        <operation>equals</operation>
+        <value>1</value>
+    </filters>
+    <label>Always Kept Active</label>
+</ListView>

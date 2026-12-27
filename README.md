@@ -1,6 +1,6 @@
 # LicenseFlow
 
-LicenseFlow is a Salesforce DX application that manages a rotating pool of Salesforce user licenses. It identifies inactive managed users, protects users with active sessions or frequent-login behavior, frees licenses when availability falls below a configured target, and reactivates users through SSO/JIT or an authenticated REST endpoint.
+LicenseFlow is a Salesforce  application that manages a rotating pool of Salesforce user licenses. It identifies inactive managed users, protects users with active sessions or frequent-login behavior, frees licenses when availability falls below a configured target, and reactivates users through SSO/JIT or an authenticated REST endpoint.
 
 The repository includes Apex automation, custom objects and settings, a Lightning dashboard, a setup wizard, and Apex test classes.
 
@@ -16,10 +16,19 @@ The repository includes Apex automation, custom objects and settings, a Lightnin
 
 ## User Interface
 
-The `licenseFlowApp` Lightning component provides two tabs:
+The LicenseFlow app opens on one page with these tabs, plus an Activity Log tab in the app navigation:
 
-- **Dashboard**: license capacity, active/inactive managed-user counts, live sessions, frequent users, scheduler status, and recent swap logs.
-- **Setup Wizard**: process mode, inactivity threshold, license target, notification and dry-run settings, scheduling, out-of-band access, and managed-user review.
+- **Setup**: a four-step checklist, shown until setup is finished.
+- **Overview**: current status with the next action, who is next in line, the nightly job and recent activity.
+- **Managed Users**: enroll, exclude, reactivate or remove users.
+- **Settings**: every setting on one page, including Live, Dry run and Off.
+- **How It Works**: a short explanation for admins.
+
+New installs start in dry run. Nobody is deactivated until an admin goes live.
+
+## Installing
+
+Admins: follow the [admin guide](docs/admin-guide.md). The rest of this file is for developers.
 
 ## Prerequisites
 
@@ -36,7 +45,7 @@ force-app/main/default/
 ├── applications/       Lightning application metadata
 ├── classes/            Apex services, controllers, JIT, REST, jobs, and tests
 ├── flexipages/         Lightning page layout
-├── lwc/                licenseFlowApp, licenseFlowDashboard, licenseFlowSetupWizard
+├── lwc/                licenseFlowApp (shell) and one component per tab
 ├── objects/            License settings, assignments, and audit logs
 ├── permissionsets/     Admin and viewer permissions
 ├── tabs/               License manager tabs
@@ -67,7 +76,13 @@ docs/                   Detailed design specification
    sf project deploy start --target-org licenseflow-scratch
    ```
 
-4. Open the LicenseFlow application, run the Setup Wizard, configure the license type and thresholds, and enroll users.
+4. Assign the permission set. Without it the app and its fields stay hidden, even from system administrators:
+
+   ```sh
+   sf org assign permset --name License_Manager_Admin --target-org licenseflow-scratch
+   ```
+
+5. Open the LicenseFlow app and follow the Setup tab.
 
 Use `sf project deploy start --dry-run --target-org <alias>` for a metadata validation check before deployment.
 

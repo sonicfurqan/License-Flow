@@ -1,0 +1,148 @@
+<template>
+  <!-- Enroll -->
+  <lightning-card
+    lwc:if={isEnrolling}
+    title="Enroll Users"
+    icon-name="utility:adduser"
+  >
+    <div class="slds-p-horizontal_medium">
+      <p class="slds-m-bottom_small">
+        Only enrolled users can ever be deactivated. The list shows active users
+        on the license type you manage.
+      </p>
+      <lightning-input
+        type="search"
+        label="Find by name, email or username"
+        value={searchTerm}
+        onchange={handleSearch}
+      ></lightning-input>
+    </div>
+    <div class="slds-is-relative slds-m-top_small">
+      <lightning-spinner
+        lwc:if={isSearching}
+        size="small"
+        alternative-text="Searching"
+      ></lightning-spinner>
+      <lightning-datatable
+        lwc:if={searchResults.length}
+        key-field="Id"
+        data={searchResults}
+        columns={searchColumns}
+        selected-rows={selectedIds}
+        onrowselection={handleSelection}
+      ></lightning-datatable>
+      <p
+        lwc:else
+        class="slds-p-around_medium slds-text-color_weak"
+        role="status"
+      >
+        {searchEmptyMessage}
+      </p>
+      <p
+        lwc:if={isSearchCapped}
+        class="slds-p-around_small slds-text-color_weak"
+      >
+        Showing the first 100. Search to narrow the list.
+      </p>
+    </div>
+    <div slot="footer">
+      <lightning-button
+        lwc:if={managedUsers.length}
+        label="Cancel"
+        onclick={closeEnroll}
+      ></lightning-button>
+      <lightning-button
+        class="slds-m-left_x-small"
+        variant="brand"
+        label={enrollLabel}
+        disabled={isBusy}
+        onclick={handleEnroll}
+      ></lightning-button>
+    </div>
+  </lightning-card>
+
+  <!-- Enrolled -->
+  <div class="slds-m-top_medium">
+    <lightning-card title={title} icon-name="utility:people">
+      <div slot="actions">
+        <lightning-button
+          lwc:if={showEnrollButton}
+          label="Enroll Users"
+          variant="brand"
+          onclick={openEnroll}
+        ></lightning-button>
+      </div>
+      <p
+        lwc:if={error}
+        class="slds-p-horizontal_medium slds-text-color_error"
+        role="alert"
+      >
+        {error}
+      </p>
+      <div
+        lwc:elseif={isLoading}
+        class="slds-is-relative slds-p-around_xx-large"
+      >
+        <lightning-spinner
+          size="small"
+          alternative-text="Loading managed users"
+        ></lightning-spinner>
+      </div>
+      <template lwc:elseif={managedUsers.length}>
+        <div class="slds-p-horizontal_medium slds-m-bottom_small">
+          <lightning-input
+            type="search"
+            label="Filter managed users"
+            variant="label-hidden"
+            placeholder="Filter by name, email or status"
+            value={filter}
+            onchange={handleFilter}
+          ></lightning-input>
+        </div>
+        <div class="slds-is-relative">
+          <lightning-spinner
+            lwc:if={isBusy}
+            size="small"
+            alternative-text="Saving"
+          ></lightning-spinner>
+          <lightning-datatable
+            key-field="Id"
+            data={visibleUsers}
+            columns={userColumns}
+            hide-checkbox-column
+            sorted-by={sortedBy}
+            sorted-direction={sortDirection}
+            onsort={handleSort}
+            onrowaction={handleRowAction}
+          ></lightning-datatable>
+        </div>
+        <p
+          lwc:if={hasNoMatches}
+          class="slds-p-around_medium slds-text-color_weak"
+          role="status"
+        >
+          No managed users match "{filter}".
+        </p>
+      </template>
+      <div
+        lwc:else
+        class="slds-p-horizontal_medium slds-p-bottom_medium slds-text-align_center"
+      >
+        <p class="slds-text-heading_small">No users enrolled yet</p>
+        <p class="slds-text-color_weak">
+          LicenseFlow does nothing until you enroll someone.
+        </p>
+      </div>
+      <div slot="footer" lwc:if={managedUsers.length}>
+        <p lwc:if={isCapped} class="slds-text-color_weak">
+          Showing the 200 users idle longest.
+        </p>
+        <lightning-button
+          variant="base"
+          label="Open list views to filter, report on or export"
+          onclick={openListView}
+        ></lightning-button>
+      </div>
+    </lightning-card>
+  </div>
+</template>

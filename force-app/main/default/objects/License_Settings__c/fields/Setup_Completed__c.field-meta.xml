@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Setup_Completed__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Set by the last step of the setup guide</description>
+    <inlineHelpText>Hides the setup guide</inlineHelpText>
+    <label>Setup completed</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

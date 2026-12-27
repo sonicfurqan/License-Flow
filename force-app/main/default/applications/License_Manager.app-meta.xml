@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>System for automated license management and pool rotation</description>
+    <description>Keeps Salesforce licenses free by rotating idle users</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
@@ -9,9 +9,7 @@
     <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
     <label>LicenseFlow</label>
     <navType>Standard</navType>
-    <tabs>standard-home</tabs>
     <tabs>LicenseFlow_Home</tabs>
-    <tabs>License_Assignment__c</tabs>
     <tabs>License_Swap_Log__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

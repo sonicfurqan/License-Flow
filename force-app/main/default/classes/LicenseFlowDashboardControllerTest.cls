@@ -156,31 +156,42 @@ private class LicenseFlowDashboardControllerTest {
     // ─── Scheduler ────────────────────────────────────────────────
 
     @isTest
-    static void testSchedulerMethods() {
-        Test.startTest();
-        Map<String, Object> preStatus = LicenseFlowDashboardController.getSchedulerStatus();
-        System.assertEquals(false, preStatus.get('isScheduled'), 'Should not be scheduled initially');
-        
-        LicenseFlowDashboardController.scheduleJob();
-        Map<String, Object> postStatus = LicenseFlowDashboardController.getSchedulerStatus();
-        System.assertEquals(true, postStatus.get('isScheduled'), 'Should be scheduled after scheduleJob()');
-        
-        LicenseFlowDashboardController.abortJob();
-        Test.stopTest();
-        
-        Map<String, Object> finalStatus = LicenseFlowDashboardController.getSchedulerStatus();
-        // Depending on async nature of abort in tests, state may be 'DELETED' or it may be gone.
-        // We just ensure no exceptions are thrown.
-        System.assertNotEquals(null, finalStatus);
+    static void testSchedulerStatus() {
+        System.assertEquals(false, LicenseFlowDashboardController.getSchedulerStatus().get('isScheduled'));
+        LicenseFlowWizardController.scheduleJob();
+        Map<String, Object> status = LicenseFlowDashboardController.getSchedulerStatus();
+        System.assertEquals(true, status.get('isScheduled'));
+        System.assertNotEquals(null, status.get('nextRun'));
+    }
+
+    // ─── Permissions ──────────────────────────────────────────────
+
+    @isTest
+    static void testViewerCanLookButNotTouch() {
+        User viewer = [SELECT Id FROM User WHERE Alias = 'dashtest' LIMIT 1];
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert new PermissionSetAssignment(
+                AssigneeId = viewer.Id,
+                PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = 'License_Manager_Viewer'].Id
+            );
+        }
+        System.runAs(viewer) {
+            Map<String, Object> stats = LicenseFlowDashboardController.getDashboardStats();
+            System.assertEquals(false, stats.get('canManage'));
+            System.assert(Schema.sObjectType.License_Assignment__c.fields.Status__c.isAccessible(), 'Viewer must be able to read the fields');
+        }
+        Set<Id> viewerClasses = new Set<Id>();
+        for (SetupEntityAccess access : [
+            SELECT SetupEntityId FROM SetupEntityAccess
+            WHERE SetupEntityType = 'ApexClass' AND Parent.Name = 'License_Manager_Viewer'
+        ]) viewerClasses.add(access.SetupEntityId);
+        System.assert(viewerClasses.contains([SELECT Id FROM ApexClass WHERE Name = 'LicenseFlowDashboardController'].Id));
+        System.assert(!viewerClasses.contains([SELECT Id FROM ApexClass WHERE Name = 'LicenseFlowWizardController'].Id),
+            'Viewers must not reach the admin controller');
     }
 
     @isTest
-    static void testRunJobNow() {
-        Test.startTest();
-        // Just verify it doesn't throw exceptions. Full logic is tested in LicenseManagerServiceTest
-        LicenseFlowDashboardController.runJobNow();
-        Test.stopTest();
-        // We assume it completes successfully without crashing
-        System.assert(true, 'runJobNow should execute without throwing exceptions');
+    static void testGetPreview() {
+        System.assertNotEquals(null, LicenseFlowDashboardController.getPreview().message);
     }
 }

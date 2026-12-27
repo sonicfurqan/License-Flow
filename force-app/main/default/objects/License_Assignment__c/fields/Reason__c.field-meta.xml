@@ -14,12 +14,12 @@
             <value>
                 <fullName>Login_Swap</fullName>
                 <default>false</default>
-                <label>Login_Swap</label>
+                <label>Someone else logged in</label>
             </value>
             <value>
                 <fullName>Daily_Job</fullName>
                 <default>false</default>
-                <label>Daily_Job</label>
+                <label>Nightly job</label>
             </value>
             <value>
                 <fullName>Manual</fullName>
@@ -29,7 +29,7 @@
             <value>
                 <fullName>Out_Of_Band</fullName>
                 <default>false</default>
-                <label>Out_Of_Band</label>
+                <label>External app</label>
             </value>
         </valueSetDefinition>
     </valueSet>

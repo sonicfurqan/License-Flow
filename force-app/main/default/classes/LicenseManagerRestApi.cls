@@ -44,6 +44,7 @@ global with sharing class LicenseManagerRestApi {
             LicenseManagerService.reactivateAndEnforce(userId, LicenseManagerService.TriggerSource.Out_Of_Band);
 
             res.status = wasInactive ? 'reactivated' : 'already_active';
+            if (wasInactive && cfg.Dry_Run__c) res.message = 'Dry run is on, so the user was not actually reactivated.';
             res.userId = userId;
             res.runId = Request.getCurrent().getRequestId();
 

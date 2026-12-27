@@ -21,6 +21,10 @@
                 <behavior>Readonly</behavior>
                 <field>Trigger_Source__c</field>
             </layoutItems>
+            <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>Dry_Run__c</field>
+            </layoutItems>
         </layoutColumns>
         <layoutColumns>
             <layoutItems>
@@ -34,7 +38,7 @@
         <customLabel>true</customLabel>
         <detailHeading>true</detailHeading>
         <editHeading>true</editHeading>
-        <label>Pool Occupancy</label>
+        <label>Licenses In Use</label>
         <layoutColumns>
             <layoutItems>
                 <behavior>Readonly</behavior>

@@ -34,15 +34,6 @@ public without sharing class UserTriggerHandler {
         allChangedIds.addAll(manuallyDeactivatedIds);
 
         updateAssignmentsAsync(manuallyActivatedIds, manuallyDeactivatedIds);
-
-        // If an admin manually activated a managed user, they consumed a license.
-        // We might be over our license pool limit, so we should asynchronously enforce the pool.
-        if (!manuallyActivatedIds.isEmpty()) {
-            License_Settings__c cfg = LicenseManagerService.getSettings();
-            if (cfg.Is_Enabled__c && !System.isFuture() && !System.isBatch() && !System.isQueueable()) {
-                System.enqueueJob(new LicenseSwapQueueable(LicenseManagerService.TriggerSource.Manual.name()));
-            }
-        }
     }
 
     @future
@@ -73,5 +64,11 @@ public without sharing class UserTriggerHandler {
         }
 
         if (!toUpdate.isEmpty()) update toUpdate;
+
+        // An activated user took a license, so check the pool. Only after the update above:
+        // otherwise the check still sees them as idle and deactivates them again.
+        if (!manuallyActivatedIds.isEmpty() && LicenseManagerService.getSettings().Is_Enabled__c) {
+            System.enqueueJob(new LicenseSwapQueueable(LicenseManagerService.TriggerSource.Manual.name()));
+        }
     }
 }

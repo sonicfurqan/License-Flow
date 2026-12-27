@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SSO_Confirmed__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>An admin confirmed that managed users can sign in with SSO. Required before going live unless the REST endpoint is enabled.</description>
+    <inlineHelpText>Deactivated users can only get back in through SSO or the REST endpoint</inlineHelpText>
+    <label>SSO confirmed</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

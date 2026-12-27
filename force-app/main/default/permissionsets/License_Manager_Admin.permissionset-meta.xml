@@ -4,6 +4,14 @@
         <application>License_Manager</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <classAccesses>
+        <apexClass>LicenseFlowDashboardController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LicenseFlowWizardController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Full access to License Management System for administrators</description>
     <fieldPermissions>
         <editable>true</editable>
@@ -98,6 +106,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>License_Swap_Log__c.Details__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>License_Swap_Log__c.Dry_Run__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

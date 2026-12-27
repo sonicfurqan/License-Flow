@@ -1,0 +1,36 @@
+<template>
+  <p
+    lwc:if={error}
+    class="slds-text-color_error slds-p-around_small"
+    role="alert"
+  >
+    {error}
+  </p>
+  <template lwc:elseif={plan}>
+    <p class="slds-p-horizontal_small slds-p-bottom_small" role="status">
+      {plan.message}
+    </p>
+    <lightning-datatable
+      lwc:if={rows.length}
+      key-field="assignmentId"
+      data={rows}
+      columns={columns}
+      hide-checkbox-column
+    ></lightning-datatable>
+    <p
+      lwc:elseif={isOnTarget}
+      class="slds-p-horizontal_small slds-p-bottom_small slds-text-color_weak"
+    >
+      No enrolled user has been idle long enough to be deactivated.
+    </p>
+    <p lwc:if={hiddenCount} class="slds-p-around_small slds-text-color_weak">
+      and {hiddenCount} more further down the line
+    </p>
+  </template>
+  <div lwc:else class="slds-is-relative slds-p-around_large">
+    <lightning-spinner
+      size="small"
+      alternative-text="Checking who is next in line"
+    ></lightning-spinner>
+  </div>
+</template>

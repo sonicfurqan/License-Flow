@@ -13,22 +13,22 @@
             <value>
                 <fullName>SSO_Login</fullName>
                 <default>false</default>
-                <label>SSO_Login</label>
+                <label>SSO login</label>
             </value>
             <value>
                 <fullName>Daily_Job</fullName>
                 <default>false</default>
-                <label>Daily_Job</label>
+                <label>Nightly job</label>
             </value>
             <value>
                 <fullName>Manual</fullName>
                 <default>false</default>
-                <label>Manual</label>
+                <label>Admin</label>
             </value>
             <value>
                 <fullName>Out_Of_Band</fullName>
                 <default>false</default>
-                <label>Out_Of_Band</label>
+                <label>External app</label>
             </value>
         </valueSetDefinition>
     </valueSet>

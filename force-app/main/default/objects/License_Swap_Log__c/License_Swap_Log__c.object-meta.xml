@@ -154,13 +154,13 @@
     <enableSharing>true</enableSharing>
     <enableStreamingApi>true</enableStreamingApi>
     <externalSharingModel>Private</externalSharingModel>
-    <label>License Swap Log</label>
+    <label>Activity Log Entry</label>
     <nameField>
         <displayFormat>LSL-{000000}</displayFormat>
         <label>Log Entry ID</label>
         <type>AutoNumber</type>
     </nameField>
-    <pluralLabel>License Swap Logs</pluralLabel>
+    <pluralLabel>Activity Log</pluralLabel>
     <searchLayouts></searchLayouts>
     <sharingModel>ReadWrite</sharingModel>
     <visibility>Public</visibility>

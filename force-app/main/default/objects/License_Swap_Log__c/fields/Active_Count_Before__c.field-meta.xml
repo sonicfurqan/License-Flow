@@ -4,7 +4,7 @@
     <description>Number of active managed users before this action</description>
     <externalId>false</externalId>
     <inlineHelpText>Pool occupancy before the action</inlineHelpText>
-    <label>Active Count Before</label>
+    <label>In use before</label>
     <precision>5</precision>
     <required>false</required>
     <scale>0</scale>

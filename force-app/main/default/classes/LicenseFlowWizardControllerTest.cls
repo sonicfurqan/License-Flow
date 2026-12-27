@@ -52,7 +52,6 @@ private class LicenseFlowWizardControllerTest {
     static void testSaveSettings() {
         License_Settings__c cfg = LicenseFlowWizardController.getSettings();
         cfg.Inactivity_Threshold_Hours__c = 8;
-        cfg.Min_Available_Licenses__c     = 2;
 
         Test.startTest();
         LicenseFlowWizardController.saveSettings(cfg);
@@ -60,7 +59,6 @@ private class LicenseFlowWizardControllerTest {
 
         License_Settings__c saved = License_Settings__c.getOrgDefaults();
         System.assertEquals(8, saved.Inactivity_Threshold_Hours__c, 'Threshold should be 8h after save');
-        System.assertEquals(2, saved.Min_Available_Licenses__c,     'Min available should be 2');
     }
 
     // ─── Enrollment ───────────────────────────────────────────────
@@ -157,42 +155,127 @@ private class LicenseFlowWizardControllerTest {
         }
     }
 
-    // ─── Managed users list ───────────────────────────────────────
+    // ─── License types ───────────────────────────────────────────
 
     @isTest
-    static void testGetManagedUsers() {
-        User u = makeUser('wiz_mgd');
+    static void testGetLicenseTypes() {
+        Set<Object> names = new Set<Object>();
+        for (Map<String, Object> t : LicenseFlowWizardController.getLicenseTypes()) names.add(t.get('name'));
+        System.assert(names.contains('Salesforce'), 'Should offer the Salesforce license');
+    }
+
+    // ─── Saving and validation ───────────────────────────────────
+
+    private static String saveError(License_Settings__c changes) {
+        try {
+            LicenseFlowWizardController.saveSettings(changes);
+            return null;
+        } catch (AuraHandledException e) {
+            return e.getMessage();
+        }
+    }
+
+    @isTest
+    static void testSaveSettings_onlyTouchesFieldsSent() {
+        LicenseFlowWizardController.saveSettings(new License_Settings__c(Inactivity_Threshold_Hours__c = 9));
+        LicenseFlowWizardController.saveSettings(new License_Settings__c(Process_Mode__c = 'SSO_Only'));
+        License_Settings__c saved = License_Settings__c.getOrgDefaults();
+        System.assertEquals(9, saved.Inactivity_Threshold_Hours__c);
+        System.assertEquals('SSO_Only', saved.Process_Mode__c);
+        System.assertEquals(1, [SELECT COUNT() FROM License_Settings__c]);
+    }
+
+    @isTest
+    static void testSaveSettings_rejectsBadValues() {
+        System.assertNotEquals(null, saveError(new License_Settings__c(Managed_License_Name__c = 'Nope')));
+        System.assertNotEquals(null, saveError(new License_Settings__c(Min_Available_Licenses__c = 0)));
+        System.assertNotEquals(null, saveError(new License_Settings__c(Min_Available_Licenses__c = 9999)));
+        System.assertNotEquals(null, saveError(new License_Settings__c(Inactivity_Threshold_Hours__c = null)));
+        System.assertNotEquals(null, saveError(new License_Settings__c(Daily_Job_Cron__c = '')));
+        System.assertEquals(0, [SELECT COUNT() FROM License_Settings__c], 'Nothing should be saved');
+    }
+
+    @isTest
+    static void testCannotGoLiveWithoutAWayBackIn() {
+        System.assert(saveError(new License_Settings__c(Dry_Run__c = false)).contains('single sign-on'));
+        System.assertEquals(null, saveError(new License_Settings__c(Dry_Run__c = false, SSO_Confirmed__c = true)));
+    }
+
+    // ─── Setup guide ─────────────────────────────────────────────
+
+    @isTest
+    static void testFinishSetup() {
+        try {
+            LicenseFlowWizardController.finishSetup(false);
+            System.assert(false, 'Should need an enrolled user');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Enroll'));
+        }
+
+        insert new License_Assignment__c(User__c = UserInfo.getUserId(), Is_Managed__c = true);
+        LicenseFlowWizardController.finishSetup(false);
+
+        License_Settings__c saved = License_Settings__c.getOrgDefaults();
+        System.assertEquals(true, saved.Dry_Run__c);
+        System.assertEquals(true, saved.Setup_Completed__c);
+        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job']);
+    }
+
+    // ─── Managed users ───────────────────────────────────────────
+
+    @isTest
+    static void testEnrollUsers_resumesSuspended() {
+        License_Assignment__c a = new License_Assignment__c(User__c = UserInfo.getUserId(), Is_Managed__c = false);
+        insert a;
+        System.assertEquals(1, LicenseFlowWizardController.enrollUsers(new List<Id>{ UserInfo.getUserId() }));
+        System.assertEquals(true, [SELECT Is_Managed__c FROM License_Assignment__c].Is_Managed__c);
+    }
+
+    @isTest
+    static void testSetExcluded() {
+        License_Assignment__c a = new License_Assignment__c(User__c = UserInfo.getUserId());
+        insert a;
+        LicenseFlowWizardController.setExcluded(a.Id, true);
+        System.assertEquals(true, [SELECT Is_Excluded__c FROM License_Assignment__c].Is_Excluded__c);
+    }
+
+    @isTest
+    static void testReactivateUser() {
+        User u = makeUser('wiz_react');
+        u.IsActive = false;
         insert u;
-        insert new License_Assignment__c(User__c = u.Id, Is_Managed__c = true, Status__c = 'Active');
+        License_Assignment__c a = new License_Assignment__c(User__c = u.Id, Status__c = 'Deactivated_By_System');
+        insert a;
 
         Test.startTest();
-        List<License_Assignment__c> result = LicenseFlowWizardController.getManagedUsers();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            LicenseFlowWizardController.reactivateUser(a.Id);
+        }
         Test.stopTest();
 
-        System.assert(result.size() >= 1, 'Should return at least one managed user');
+        System.assertEquals(true, [SELECT IsActive FROM User WHERE Id = :u.Id].IsActive);
+        System.assertEquals('Active', [SELECT Status__c FROM License_Assignment__c].Status__c);
     }
 
-    // ─── License capacity ─────────────────────────────────────────
+    // ─── Jobs ────────────────────────────────────────────────────
 
     @isTest
-    static void testGetLicenseCapacity() {
-        Test.startTest();
-        Map<String, Object> cap = LicenseFlowWizardController.getLicenseCapacity();
-        Test.stopTest();
-
-        System.assertNotEquals(null, cap);
-        System.assert(cap.containsKey('totalLicenses'),     'Should have totalLicenses');
-        System.assert(cap.containsKey('usedLicenses'),      'Should have usedLicenses');
-        System.assert(cap.containsKey('availableLicenses'), 'Should have availableLicenses');
+    static void testChangingTheTimeReschedulesTheJob() {
+        LicenseFlowWizardController.scheduleJob();
+        LicenseFlowWizardController.saveSettings(new License_Settings__c(Daily_Job_Cron__c = '0 30 3 * * ?'));
+        List<CronTrigger> jobs = [SELECT CronExpression FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job'];
+        System.assertEquals(1, jobs.size());
+        System.assertEquals('0 30 3 * * ?', jobs[0].CronExpression);
+        LicenseFlowWizardController.abortJob();
+        System.assertEquals(0, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job']);
     }
 
-    // ─── Scheduling ───────────────────────────────────────────────
-
     @isTest
-    static void testScheduleJob() {
+    static void testRunAndSync() {
         Test.startTest();
-        String jobId = LicenseFlowWizardController.scheduleJob('0 0 2 * * ?');
+        System.assertNotEquals(null, LicenseFlowWizardController.runJobNow().message);
+        Id jobId = LicenseFlowWizardController.syncAllUsers();
         Test.stopTest();
-        System.assertNotEquals(null, jobId, 'Scheduled job ID should be returned');
+        System.assertEquals(true, LicenseFlowWizardController.getJobStatus(jobId).get('isDone'));
     }
 }

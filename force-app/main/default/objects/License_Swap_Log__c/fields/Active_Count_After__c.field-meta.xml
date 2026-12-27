@@ -4,7 +4,7 @@
     <description>Number of active managed users after this action</description>
     <externalId>false</externalId>
     <inlineHelpText>Pool occupancy after the action</inlineHelpText>
-    <label>Active Count After</label>
+    <label>In use after</label>
     <precision>5</precision>
     <required>false</required>
     <scale>0</scale>

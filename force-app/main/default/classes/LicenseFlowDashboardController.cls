@@ -1,7 +1,8 @@
 /**
  * @description Controller for the LicenseFlow Dashboard LWC.
  *              Aggregates KPI stats from License_Assignment__c, License_Swap_Log__c,
- *              and UserLicense. All methods are non-cacheable for live data.
+ *              and UserLicense. Read-only, so viewers can be given access to it safely;
+ *              anything that changes data belongs in LicenseFlowWizardController.
  */
 public with sharing class LicenseFlowDashboardController {
 
@@ -56,23 +57,23 @@ public with sharing class LicenseFlowDashboardController {
         stats.put('sessionCount',   sessionCount);
 
         // --- Configuration ---
-        License_Settings__c cfg = License_Settings__c.getOrgDefaults();
-        String  licName    = (cfg != null && String.isNotBlank(cfg.Managed_License_Name__c))
-                            ? cfg.Managed_License_Name__c : 'Salesforce';
-        Decimal minAvail   = (cfg != null && cfg.Min_Available_Licenses__c != null)
-                            ? cfg.Min_Available_Licenses__c : 1;
-        Boolean isEnabled  = (cfg != null) ? cfg.Is_Enabled__c  : false;
-        Boolean isDryRun   = (cfg != null) ? cfg.Dry_Run__c     : false;
-        String  procMode   = (cfg != null) ? cfg.Process_Mode__c : null;
-        Decimal threshold  = (cfg != null && cfg.Inactivity_Threshold_Hours__c != null)
-                            ? cfg.Inactivity_Threshold_Hours__c : 6;
+        License_Settings__c cfg = LicenseManagerService.getSettings();
+        String  licName  = cfg.Managed_License_Name__c;
+        Decimal minAvail = cfg.Min_Available_Licenses__c != null ? cfg.Min_Available_Licenses__c : 1;
 
-        stats.put('licenseType',  licName);
-        stats.put('minAvailable', minAvail);
-        stats.put('isEnabled',    isEnabled);
-        stats.put('isDryRun',     isDryRun);
-        stats.put('processMode',  procMode);
-        stats.put('threshold',    threshold);
+        stats.put('licenseType',   licName);
+        stats.put('minAvailable',  minAvail);
+        stats.put('isEnabled',     cfg.Is_Enabled__c);
+        stats.put('isDryRun',      cfg.Dry_Run__c);
+        stats.put('isConfigured',  cfg.Id != null);
+        stats.put('ssoConfirmed',  cfg.SSO_Confirmed__c);
+        stats.put('restEnabled',   cfg.Out_Of_Band_Enabled__c);
+        // An org that was already live before the setup guide existed counts as set up.
+        stats.put('setupComplete', cfg.Setup_Completed__c || (cfg.Id != null && cfg.Is_Enabled__c && !cfg.Dry_Run__c));
+
+        // --- What the current user can do ---
+        stats.put('canManage',      Schema.sObjectType.License_Assignment__c.isUpdateable());
+        stats.put('orgUrl',         URL.getOrgDomainUrl().toExternalForm());
 
         // --- Live license capacity ---
         List<UserLicense> licenses = [
@@ -102,7 +103,7 @@ public with sharing class LicenseFlowDashboardController {
         for (AggregateResult ar : [
             SELECT Action__c action, COUNT(Id) cnt
             FROM   License_Swap_Log__c
-            WHERE  CreatedDate >= :sevenDaysAgo
+            WHERE  CreatedDate >= :sevenDaysAgo AND Dry_Run__c = false
             GROUP BY Action__c
         ]) {
             String a = (String) ar.get('action');
@@ -111,8 +112,10 @@ public with sharing class LicenseFlowDashboardController {
         stats.put('recentDeactivations', actionMap.containsKey('Deactivate') ? actionMap.get('Deactivate') : 0);
         stats.put('recentReactivations', actionMap.containsKey('Reactivate') ? actionMap.get('Reactivate') : 0);
         stats.put('recentErrors',        actionMap.containsKey('Error')      ? actionMap.get('Error')      : 0);
-        stats.put('recentSkips',         actionMap.containsKey('Skip')       ? actionMap.get('Skip')       : 0);
-        stats.put('totalSwapLogs',       [SELECT COUNT() FROM License_Swap_Log__c]);
+        stats.put('recentDryRuns', [
+            SELECT COUNT() FROM License_Swap_Log__c
+            WHERE  CreatedDate >= :sevenDaysAgo AND Dry_Run__c = true AND Action__c = 'Deactivate'
+        ]);
 
         return stats;
     }
@@ -126,7 +129,7 @@ public with sharing class LicenseFlowDashboardController {
         return [
             SELECT Id, Action__c, Affected_User__c, Affected_User__r.Name,
                    Trigger_Source__c, Active_Count_Before__c, Active_Count_After__c,
-                   Details__c, Run_Id__c, CreatedDate
+                   Details__c, Dry_Run__c, Run_Id__c, CreatedDate
             FROM   License_Swap_Log__c
             ORDER BY CreatedDate DESC
             LIMIT  :limitN
@@ -185,42 +188,10 @@ public with sharing class LicenseFlowDashboardController {
     }
 
     /**
-     * @description Schedules the daily job if it's not already scheduled.
+     * @description Who the nightly job would deactivate right now, and who is next in line.
      */
-    @AuraEnabled
-    public static void scheduleJob() {
-        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job' LIMIT 1];
-        if (existing.isEmpty()) {
-            License_Settings__c cfg = License_Settings__c.getOrgDefaults();
-            String cron = (cfg != null && String.isNotBlank(cfg.Daily_Job_Cron__c)) ? cfg.Daily_Job_Cron__c : '0 0 2 * * ?';
-            System.schedule('LicenseFlow Daily Job', cron, new LicenseDailyJobSchedulable());
-        }
-    }
-
-    /**
-     * @description Aborts the currently scheduled daily job.
-     */
-    @AuraEnabled
-    public static void abortJob() {
-        List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = 'LicenseFlow Daily Job' LIMIT 1];
-        if (!existing.isEmpty()) {
-            System.abortJob(existing[0].Id);
-        }
-    }
-
-    /**
-     * @description Runs the daily deactivation job immediately.
-     */
-    @AuraEnabled
-    public static void runJobNow() {
-        LicenseManagerService.dailyDeactivation();
-    }
-
-    /**
-     * @description Runs the batch sync job to update all users in License Assignments.
-     */
-    @AuraEnabled
-    public static void syncAllUsers() {
-        Database.executeBatch(new LicenseAssignmentSyncBatch(), 200);
+    @AuraEnabled(cacheable=false)
+    public static LicenseManagerService.SwapPlan getPreview() {
+        return LicenseManagerService.previewSwap();
     }
 }

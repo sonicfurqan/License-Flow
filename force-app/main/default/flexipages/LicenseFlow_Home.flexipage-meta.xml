@@ -11,7 +11,7 @@
             </componentInstance>
         </itemInstances>
     </flexiPageRegions>
-    <masterLabel>License Manager Home</masterLabel>
+    <masterLabel>LicenseFlow</masterLabel>
     <template>
         <name>flexipage:defaultAppHomeTemplate</name>
     </template>

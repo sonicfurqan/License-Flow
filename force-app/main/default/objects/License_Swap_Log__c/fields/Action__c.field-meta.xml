@@ -13,17 +13,17 @@
             <value>
                 <fullName>Deactivate</fullName>
                 <default>false</default>
-                <label>Deactivate</label>
+                <label>Deactivated</label>
             </value>
             <value>
                 <fullName>Reactivate</fullName>
                 <default>false</default>
-                <label>Reactivate</label>
+                <label>Reactivated</label>
             </value>
             <value>
                 <fullName>Skip</fullName>
                 <default>false</default>
-                <label>Skip</label>
+                <label>No change needed</label>
             </value>
             <value>
                 <fullName>Error</fullName>

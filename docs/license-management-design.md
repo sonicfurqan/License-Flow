@@ -169,7 +169,7 @@ Settings (vs Custom Metadata) let admins edit values directly and cache them che
 | Field | API Name | Type | Default | Description |
 |-------|----------|------|---------|-------------|
 | Enabled | `Is_Enabled__c` | Checkbox | true | Master on/off switch. |
-| Dry run | `Dry_Run__c` | Checkbox | false | Compute and log decisions without changing `IsActive`. |
+| Dry run | `Dry_Run__c` | Checkbox | true | Compute and log decisions without changing `IsActive`. |
 | Inactivity threshold (hrs) | `Inactivity_Threshold_Hours__c` | Number(4,1) | 6 | **Single** threshold: inactivity above which a user is deactivation-eligible. Used by both login-triggered and nightly evaluations. |
 | Min available licenses | `Min_Available_Licenses__c` | Number(4,0) | 1 | **Single availability target.** The system keeps at least this many licenses free (measured against the org's real `UserLicense` capacity). Deactivation runs only when available licenses fall below this value (§6.4e). Replaces the former pool-size + buffer pair. |
 | Managed license type | `Managed_License_Name__c` | Text | `Salesforce` | The `UserLicense.Name` (or `LicenseDefinitionKey`) whose capacity is monitored for the availability calculation. |
@@ -182,6 +182,8 @@ Settings (vs Custom Metadata) let admins edit values directly and cache them che
 | Notify on deactivation | `Notify_On_Deactivation__c` | Checkbox | true | Email user when deactivated. |
 | Reactivation grace (min) | `Reactivation_Grace_Minutes__c` | Number | 0 | Don't immediately re-deactivate a just-reactivated user. |
 | Out-of-band enabled | `Out_Of_Band_Enabled__c` | Checkbox | false | Enable the §4.3 REST reactivation endpoint. |
+| SSO confirmed | `SSO_Confirmed__c` | Checkbox | false | An admin confirmed SSO reactivation works. Going live needs this or the REST endpoint. |
+| Setup completed | `Setup_Completed__c` | Checkbox | false | Set by the last step of the setup guide. |
 
 > **Removed by design:** separate login/daily thresholds (now unified); the artificial pool-size
 > cap and its separate buffer (now a **single** `Min_Available_Licenses__c` measured against real
@@ -228,6 +230,7 @@ Immutable audit trail for compliance and troubleshooting.
 | `Active_Count_Before__c` / `Active_Count_After__c` | Number | Pool occupancy. |
 | `Details__c` | Long Text | Threshold used, signals (effective last-seen, session, cadence), candidate set, decision rationale. |
 | `Run_Id__c` | Text | Correlates all records of one evaluation run. |
+| `Dry_Run__c` | Checkbox | The decision was only logged. Excluded from the dashboard's activity counts. |
 
 > `User` records cannot be `delete`d in Salesforce and `User` DML cannot be mixed with
 > custom-object DML in the same transaction (User is a setup object). See §8.
@@ -354,11 +357,12 @@ return (eligible ordered by effectiveLastSeen ASC).take(deficit)   // longest-ou
   effective last-seen falls back to the assignment's `CreatedDate`.
 - **(c) Live session** — `hasLiveAuthSession` is a **bulk** query (not per-row):
   ```sql
-  SELECT UsersId FROM AuthSession
+  SELECT UsersId, LastModifiedDate, NumSecondsValid FROM AuthSession
   WHERE UsersId IN :candidateIds
-    AND IsCurrent = true
     AND SessionType IN ('UI','UI_OAuth','SubstituteUser')
   ```
+  A session counts while `LastModifiedDate + NumSecondsValid` is in the future. `IsCurrent` is not
+  used, because it describes the session running the query.
   Any returned user is removed. **Always enforced** (no config toggle).
 - **(d) Frequent-login** — `isFrequentLoginUser` derives cadence from `LoginHistory` over
   `Frequency_Lookback_Days__c` (default 14): if the average gap between successive logins
@@ -397,10 +401,9 @@ for each victim in toDeactivate:                 // longest-out first, only as m
 ```
 
 **Process-mode effect**
-- `SSO_Only`: standard behavior above.
-- `Keep_Warm` / `SSO_And_KeepWarm`: frequent-login users are already excluded by step (d), which
-  *is* the keep-warm mechanism — frequent returners are preserved and reclamation leans on the
-  nightly job.
+- `SSO_Only`: step (d) is skipped. Whoever has been idle longest goes first.
+- `SSO_And_KeepWarm`: frequent-login users go to the back of the line.
+- `Keep_Warm`: as above, and only the nightly job may take them; login-triggered swaps never do.
 - **Deadlock safeguard:** if the org is below the availability target **and** every candidate is
   protected only by frequency (d) (not by session/grace), the engine may deactivate the
   longest-out frequent user as a last resort to restore headroom, logging the override. Session
@@ -554,43 +557,25 @@ A guided **LWC Setup Wizard** (surfaced as a Lightning App page / Setup custom t
 administrator configure the package end-to-end without touching code. It reads/writes the
 `License_Settings__c` org-default Custom Setting and helps enroll users.
 
-**Step 1 — Process mode.** Admin chooses how the system operates:
+The guide is a checklist on the Setup tab, shown until it is finished. `License_Manager_Admin` must be
+assigned first: without it the app is not visible, even to a System Administrator.
 
-- ◉ **SSO-only enforcement (recommended)** — seamless on-the-fly reactivation via JIT.
-- ◯ **Keep-warm policy** — protect frequent-login users from swaps; lean on the nightly job.
-- ◯ **Both (SSO + Keep-warm)** — recommended default.
+1. **SSO**: connect `LicenseJitHandler` and confirm a deactivated user can get back in. Optional for a
+   dry run, required to go live.
+2. **Target**: license type, licenses to keep free, idle hours.
+3. **Enroll users**: search and multi-select active internal users on that license type.
+4. **Preview and start**: shows who would be deactivated now, then starts live or as a dry run. Both
+   schedule the nightly job.
 
-The selection persists to `Process_Mode__c`. The wizard reminds the admin that managed users
-**must use SSO** (standard login reactivation is not supported, §3) and points to the out-of-band
-endpoint for external-triggered reactivation.
-
-**Step 2 — Threshold & availability.** Single inactivity threshold (default 6h), **minimum
-available licenses** (`Min_Available_Licenses__c`, default 1), the managed license type
-(`Managed_License_Name__c`, e.g. `Salesforce`), and the daily-job cron. The wizard shows the org's
-current `TotalLicenses`/`UsedLicenses` for context.
-
-**Step 3 — Frequency & safety.** Frequent-login window in days (default 2), frequency lookback
-(default 14), `Require_Prior_Login__c`, `Reactivation_Grace_Minutes__c`,
-`Notify_On_Deactivation__c`, and `Dry_Run__c`. (Live-session, LastLoginDate, and
-LastPasswordChangeDate handling are always-on core logic and are shown as read-only info, not
-toggles.)
-
-**Step 4 — Out-of-band reactivation.** Enable/disable `Out_Of_Band_Enabled__c`; if enabled, the
-wizard helps create/select the Connected App (or signing key) and shows the endpoint URL and a
-sample request (§4.3).
-
-**Step 5 — Enroll users.** A list view / multi-select to create `License_Assignment__c` records
-for the **internal** users to manage (bulk enroll). Reminds the admin that **only enrolled internal
-users are managed**.
-
-**Step 6 — Schedule & review.** Schedules `LicenseDailyJobSchedulable` from the cron, shows a
-summary, and offers a **Dry-run validation** that computes (but doesn't execute) the next
-deactivation decision and displays the result.
+Everything else has a default and is edited on the Settings tab. `LicenseManagerService.planSwap`
+makes the decision for the preview, dry runs and live runs, so they always agree.
 
 ---
 
 ## 12. Security & Permissions
 
+- Anything that changes data is in `LicenseFlowWizardController`. `License_Manager_Viewer` has access
+  only to the read-only `LicenseFlowDashboardController`.
 - The service runs in a controlled context; restrict who can invoke manual actions and open the
   wizard via a permission set (`License_Manager_Admin`).
 - JIT/Registration handlers execute in system context — keep them minimal and audited.

@@ -154,14 +154,14 @@
     <enableSharing>true</enableSharing>
     <enableStreamingApi>true</enableStreamingApi>
     <externalSharingModel>Private</externalSharingModel>
-    <label>License Assignment</label>
+    <label>Managed User</label>
     <nameField>
         <displayFormat>LA-{00000}</displayFormat>
         <label>Assignment ID</label>
         <trackHistory>false</trackHistory>
         <type>AutoNumber</type>
     </nameField>
-    <pluralLabel>License Assignments</pluralLabel>
+    <pluralLabel>Managed Users</pluralLabel>
     <searchLayouts></searchLayouts>
     <sharingModel>ReadWrite</sharingModel>
     <visibility>Public</visibility>

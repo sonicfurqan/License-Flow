@@ -2,6 +2,6 @@
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>59.0</apiVersion>
     <isExposed>false</isExposed>
-    <masterLabel>LicenseFlow Setup Wizard</masterLabel>
-    <description>6-step Setup Wizard child component — hosted via licenseFlowApp.</description>
+    <masterLabel>LicenseFlow Setup Guide</masterLabel>
+    <description>Checklist that takes an admin from install to running.</description>
 </LightningComponentBundle>

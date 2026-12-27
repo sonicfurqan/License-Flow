@@ -1,216 +1,255 @@
-import { LightningElement, track } from 'lwc';
-import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import getSettings        from '@salesforce/apex/LicenseFlowWizardController.getSettings';
-import saveSettings       from '@salesforce/apex/LicenseFlowWizardController.saveSettings';
- 
-import getManagedUsers    from '@salesforce/apex/LicenseFlowWizardController.getManagedUsers';
-import getLicenseCapacity from '@salesforce/apex/LicenseFlowWizardController.getLicenseCapacity';
+import { LightningElement, api } from "lwc";
+import { NavigationMixin } from "lightning/navigation";
+import LightningConfirm from "lightning/confirm";
+import getSettings from "@salesforce/apex/LicenseFlowWizardController.getSettings";
+import getLicenseTypes from "@salesforce/apex/LicenseFlowWizardController.getLicenseTypes";
+import saveSettings from "@salesforce/apex/LicenseFlowWizardController.saveSettings";
+import finishSetup from "@salesforce/apex/LicenseFlowWizardController.finishSetup";
+import { plural, toast, toastError } from "c/licenseFlowUtils";
 
-// ─── Constants ─────────────────────────────────────────────────────────────
+const STEPS = ["sso", "target", "users", "launch"];
 
-const PROCESS_MODES = [
-    {
-        value       : 'SSO_Only',
-        label       : 'SSO Only',
-        description : 'Force SSO for all managed users. Reactivation always works on-the-fly via the JIT handler.',
-        iconName    : 'utility:lock',
-        recommended : false
-    },
-    {
-        value       : 'Keep_Warm',
-        label       : 'Keep Warm',
-        description : 'Protect frequent-login users from swaps. Deeper reclamation is deferred to the nightly job.',
-        iconName    : 'utility:favorite',
-        recommended : false
-    },
-    {
-        value       : 'SSO_And_KeepWarm',
-        label       : 'SSO + Keep Warm',
-        description : 'SSO guarantees on-the-fly reactivation AND keep-warm minimises unnecessary churn.',
-        iconName    : 'utility:zoomin',
-        recommended : true
+export default class LicenseFlowSetupWizard extends NavigationMixin(
+  LightningElement
+) {
+  @api stats;
+
+  settings = {};
+  licenseTypes = [];
+  openStep;
+  isBusy = false;
+
+  connectedCallback() {
+    this.openStep = this.firstUnfinished;
+    this.loadSettings();
+  }
+
+  async loadSettings() {
+    try {
+      const [settings, licenseTypes] = await Promise.all([
+        getSettings(),
+        getLicenseTypes()
+      ]);
+      this.settings = { ...settings };
+      this.licenseTypes = licenseTypes;
+    } catch (e) {
+      toastError(this, "Settings could not be loaded", e);
     }
-];
+  }
 
-export default class LicenseFlowSetupWizard extends LightningElement {
+  // ─── Checklist ────────────────────────────────────────────────
 
-    // ─── Datatable column definitions ──────────────────────────────────────
-    searchResultColumns = [
-        { label: 'Name',       fieldName: 'Name',       type: 'text' },
-        { label: 'Email',      fieldName: 'Email',      type: 'text' },
-        { label: 'Title',      fieldName: 'Title',      type: 'text' },
-        { label: 'Department', fieldName: 'Department', type: 'text' }
-    ];
+  get done() {
+    return {
+      sso: this.stats.ssoConfirmed || this.stats.restEnabled,
+      target: this.stats.isConfigured && !!this.targetSaved,
+      users: this.stats.totalManaged > 0,
+      launch: this.stats.setupComplete
+    };
+  }
 
-    enrolledUserColumns = [
-        { label: 'Name',   fieldName: 'userName',  type: 'text' },
-        { label: 'Status', fieldName: 'Status__c',  type: 'text' },
-        {
-            type            : 'button-icon',
-            fixedWidth      : 60,
-            typeAttributes  : {
-                iconName    : 'utility:delete',
-                name        : 'remove',
-                variant     : 'border-filled',
-                title       : 'Unenroll',
-                alternativeText: 'Unenroll user'
-            }
-        }
-    ];
+  // The settings row also appears when only SSO was ticked, but by then the target
+  // still holds safe defaults, so an enrolled user or an explicit save counts as chosen.
+  get targetSaved() {
+    return this._targetSaved || this.stats.totalManaged > 0;
+  }
+  _targetSaved = false;
 
-    // ─── State ─────────────────────────────────────────────────────────────
-    @track currentStep    = 1;
-    @track settings       = {};
-    @track isLoading      = true;
-    @track isSaving       = false;
-    @track licenseCapacity = {};
+  get firstUnfinished() {
+    return STEPS.find((name) => !this.done[name]);
+  }
 
-    // Step 5 — user enrollment
-    @track searchTerm       = '';
-    @track searchResults    = [];
-    @track selectedUserIds  = [];
-    @track managedUsers     = [];
-    @track isSearching      = false;
-    @track isEnrolling      = false;
+  get finishedCount() {
+    return STEPS.filter((name) => this.done[name]).length;
+  }
 
-    _searchTimer;
+  get progress() {
+    return (this.finishedCount / STEPS.length) * 100;
+  }
 
-    // ─── Lifecycle ─────────────────────────────────────────────────────────
-    connectedCallback() {
-        this.loadInitialData();
+  get progressLabel() {
+    return `${this.finishedCount} of ${STEPS.length} steps done.`;
+  }
+
+  get steps() {
+    const s = this.stats;
+    const text = {
+      sso: [
+        "Make sure users can get back in",
+        "Connect single sign-on so returning users are reactivated."
+      ],
+      target: [
+        "Choose your license target",
+        this.done.target
+          ? `Keep ${s.minAvailable} ${s.licenseType} free. Users qualify after ${this.settings.Inactivity_Threshold_Hours__c} idle hours.`
+          : "Three questions. Everything else has a sensible default."
+      ],
+      users: [
+        "Enroll users",
+        this.done.users
+          ? `${plural(s.totalManaged, "user")} enrolled.`
+          : "Pick who LicenseFlow may deactivate."
+      ],
+      launch: ["Preview and start", "See who would be affected, then start."]
+    };
+    return STEPS.map((name) => {
+      const [title, summary] = text[name];
+      const isOpen = name === this.openStep;
+      const isDone = this.done[name];
+      return {
+        name,
+        title,
+        summary,
+        isOpen,
+        expanded: String(isOpen),
+        toggleLabel: isOpen ? "Close" : (isDone && "Review") || "Start",
+        toggleText: `${isOpen ? "Close" : "Open"} step: ${title}`,
+        icon: isDone ? "utility:success" : "utility:routing_offline",
+        iconVariant: isDone ? "success" : "",
+        iconText: isDone ? "Done" : "Not done",
+        isSso: name === "sso",
+        isTarget: name === "target",
+        isUsers: name === "users",
+        isLaunch: name === "launch"
+      };
+    });
+  }
+
+  handleToggle(event) {
+    const name = event.currentTarget.dataset.step;
+    this.openStep = this.openStep === name ? undefined : name;
+  }
+
+  // ─── Step actions ─────────────────────────────────────────────
+
+  /** Runs a step. Moves on only if it worked; otherwise stays put and says why. */
+  async complete(step, action, title, message) {
+    this.isBusy = true;
+    try {
+      await action();
+      toast(this, title, message);
+      this.openStep = STEPS[STEPS.indexOf(step) + 1];
+      this.dispatchEvent(
+        new CustomEvent("changed", {
+          detail: { setupFinished: step === "launch" }
+        })
+      );
+      return true;
+    } catch (e) {
+      toastError(this, "That didn't work", e);
+      return false;
+    } finally {
+      this.isBusy = false;
     }
+  }
 
-    async loadInitialData() {
-        this.isLoading = true;
-        try {
-            const [settings, capacity, managed] = await Promise.all([
-                getSettings(),
-                getLicenseCapacity(),
-                getManagedUsers()
-            ]);
-            this.settings        = { ...settings };
-            this.licenseCapacity = capacity || {};
-            this.managedUsers    = managed  || [];
-        } catch (e) {
-            this.toast('Error', 'Failed to load settings: ' + this.errMsg(e), 'error');
-        } finally {
-            this.isLoading = false;
-        }
+  async handleSso(event) {
+    const input = event.target;
+    const confirmed = input.checked;
+    this.settings = { ...this.settings, SSO_Confirmed__c: confirmed };
+    const save = () =>
+      saveSettings({ settings: { SSO_Confirmed__c: confirmed } });
+    if (confirmed) {
+      if (
+        await this.complete(
+          "sso",
+          save,
+          "Saved",
+          "Users can get back in through SSO."
+        )
+      )
+        return;
+    } else {
+      try {
+        await save();
+        this.dispatchEvent(new CustomEvent("changed"));
+        return;
+      } catch (e) {
+        toastError(this, "That didn't work", e);
+      }
     }
+    this.settings = { ...this.settings, SSO_Confirmed__c: !confirmed };
+    input.checked = !confirmed;
+  }
 
-    // ─── Step navigation ───────────────────────────────────────────────────
+  get licenseOptions() {
+    return this.licenseTypes.map((l) => ({
+      label: `${l.name} (${l.total - l.used} of ${l.total} free)`,
+      value: l.name
+    }));
+  }
 
-    get currentStepStr() { return String(this.currentStep); }
+  handleChange(event) {
+    const { type, value, dataset } = event.target;
+    const next =
+      type === "number" ? (value === "" ? null : Number(value)) : value;
+    this.settings = { ...this.settings, [dataset.field]: next };
+  }
 
-    get isStep1() { return this.currentStep === 1; }
-    get isStep2() { return this.currentStep === 2; }
-    get isStep3() { return this.currentStep === 3; }
-    get isStep4() { return this.currentStep === 4; }
-    get isStep5() { return this.currentStep === 5; }
-
-    get showBack()   { return this.currentStep > 1; }
-    get showNext()   { return this.currentStep < 5; }
-    get showFinish() { return this.currentStep === 5; }
-
-    async goNext() {
-        await this.saveCurrentStep();
-        this.currentStep++;
-        if (this.currentStep === 5) {
-            await this.reloadManagedUsers();
-        }
+  async handleSaveTarget() {
+    const inputs = [...this.template.querySelectorAll("[data-field]")];
+    const invalid = inputs.filter((input) => !input.reportValidity());
+    if (invalid.length) {
+      invalid[0].focus();
+      return;
     }
-   
-    goBack() {
-        if (this.currentStep > 1) this.currentStep--;
-    }
+    const {
+      Managed_License_Name__c,
+      Min_Available_Licenses__c,
+      Inactivity_Threshold_Hours__c
+    } = this.settings;
+    const settings = {
+      Managed_License_Name__c,
+      Min_Available_Licenses__c,
+      Inactivity_Threshold_Hours__c
+    };
+    this._targetSaved = await this.complete(
+      "target",
+      () => saveSettings({ settings }),
+      "Target saved",
+      "You can change it later in Settings."
+    );
+  }
 
-    async saveCurrentStep() {
-        this.isSaving = true;
-        try {
-            await saveSettings({ settings: this.settings });
-        } catch (e) {
-            this.toast('Save Failed', this.errMsg(e), 'error');
-        } finally {
-            this.isSaving = false;
-        }
-    }
+  /** The users component already showed its own message; just refresh the checklist. */
+  handleUsersChanged() {
+    this.dispatchEvent(new CustomEvent("changed"));
+    this.openStep = "launch";
+  }
 
-    async finish() {
-        await this.saveCurrentStep();
-        this.toast('Setup Complete', 'License Manager configuration saved!', 'success');
-        this.dispatchEvent(new CustomEvent('settingssaved'));
-        this.currentStep = 1;
-    }
+  handleDryRun() {
+    return this.complete(
+      "launch",
+      () => finishSetup({ goLive: false }),
+      "Dry run started",
+      "The nightly job will log its decisions without changing anyone."
+    );
+  }
 
-    // ─── Step 1: Process mode tiles ────────────────────────────────────────
+  async handleGoLive() {
+    const confirmed = await LightningConfirm.open({
+      label: "Go live?",
+      message:
+        "Idle users will be deactivated whenever free licenses fall below your target.",
+      theme: "warning"
+    });
+    if (!confirmed) return;
+    await this.complete(
+      "launch",
+      () => finishSetup({ goLive: true }),
+      "You're live",
+      "The nightly job is on."
+    );
+  }
 
-    get processModes() {
-        return PROCESS_MODES.map(m => ({
-            ...m,
-            isSelected    : this.settings.Process_Mode__c === m.value,
-            isSelectedStr : String(this.settings.Process_Mode__c === m.value),
-            tileClass     : `slds-box slds-box_x-small slds-text-align_center mode-tile${
-                             this.settings.Process_Mode__c === m.value ? ' mode-tile--selected' : ''}`
-        }));
-    }
+  openSetupPage(path) {
+    this[NavigationMixin.Navigate]({
+      type: "standard__webPage",
+      attributes: { url: `/lightning/setup/${path}/home` }
+    });
+  }
 
-    handleModeSelect(evt) {
-        const mode = evt.currentTarget.dataset.mode;
-        this.settings = { ...this.settings, Process_Mode__c: mode };
-    }
-
-    // ─── Step 2 / 3: Field change handlers ─────────────────────────────────
-
-    handleTextChange(evt) {
-        const field = evt.target.dataset.field;
-        this.settings = { ...this.settings, [field]: evt.target.value };
-    }
-
-    handleNumberChange(evt) {
-        const field = evt.target.dataset.field;
-        const val   = parseFloat(evt.target.value);
-        this.settings = { ...this.settings, [field]: isNaN(val) ? null : val };
-    }
-
-    handleToggleChange(evt) {
-        const field = evt.target.dataset.field;
-        this.settings = { ...this.settings, [field]: evt.target.checked };
-    }
-
-    // ─── Step 2: License capacity display ─────────────────────────────────
-    get hasCapacity() { return !!this.licenseCapacity.totalLicenses; }
-    get capacityDisplay() {
-        const c = this.licenseCapacity;
-        return `${c.availableLicenses} of ${c.totalLicenses} licenses currently available`;
-    }
-
-    // ─── Step 5: Review ────────────────────────────────────────────────────
-
-    get reviewItems() {
-        const s = this.settings;
-        return [
-            { label: 'Process Mode',              value: s.Process_Mode__c                || '—'        },
-            { label: 'Inactivity Threshold',      value: `${s.Inactivity_Threshold_Hours__c || 6}h`     },
-            { label: 'Min Available Licenses',    value: s.Min_Available_Licenses__c      || 1          },
-            { label: 'License Type',              value: s.Managed_License_Name__c        || 'Salesforce'},
-            { label: 'Require Prior Login',       value: s.Require_Prior_Login__c        ? 'Yes' : 'No' },
-            { label: 'Notify on Deactivation',    value: s.Notify_On_Deactivation__c     ? 'Yes' : 'No' },
-            { label: 'Dry Run',                   value: s.Dry_Run__c                    ? 'Yes' : 'No' },
-            { label: 'Async Mode',                value: s.Run_Async__c                  ? 'Yes' : 'No' },
-            { label: 'Frequent Login Window',     value: `${s.Frequent_Login_Window_Days__c || 2} days` },
-            { label: 'Frequency Lookback',        value: `${s.Frequency_Lookback_Days__c   || 14} days` },
-            { label: 'Reactivation Grace',        value: `${s.Reactivation_Grace_Minutes__c || 0} min`  },
-            { label: 'Daily Job Cron',            value: s.Daily_Job_Cron__c             || '0 0 2 * * ?'},
-            { label: 'Out-of-Band Endpoint',      value: s.Out_Of_Band_Enabled__c        ? 'Enabled' : 'Disabled'},
-            { label: 'Enrolled Users',            value: this.managedUsers.length                       }
-        ];
-    }
-
-    // ─── Helpers ───────────────────────────────────────────────────────────
-    toast(title, message, variant) {
-        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
-    }
-    errMsg(e) {
-        return (e && e.body && e.body.message) ? e.body.message : (e && e.message ? e.message : 'Unknown error');
-    }
+  openSso() {
+    this.openSetupPage("SingleSignOn");
+  }
 }

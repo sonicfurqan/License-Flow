@@ -1,0 +1,263 @@
+<template>
+  <p
+    lwc:if={error}
+    class="slds-text-color_error slds-p-around_medium"
+    role="alert"
+  >
+    {error}
+    <lightning-button
+      variant="base"
+      label="Try again"
+      onclick={refresh}
+    ></lightning-button>
+  </p>
+  <div lwc:elseif={isLoading} class="slds-is-relative slds-p-around_xx-large">
+    <lightning-spinner alternative-text="Loading settings"></lightning-spinner>
+  </div>
+  <div lwc:else class="slds-container_large">
+    <lightning-card title="Operating Mode">
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <lightning-radio-group
+          name="mode"
+          label="What should LicenseFlow do?"
+          options={modeOptions}
+          value={mode}
+          onchange={handleModeChange}
+        ></lightning-radio-group>
+      </div>
+    </lightning-card>
+
+    <lightning-card title="License Target">
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <lightning-combobox
+          label="License type to manage"
+          data-field="Managed_License_Name__c"
+          options={licenseOptions}
+          value={settings.Managed_License_Name__c}
+          required
+          onchange={handleChange}
+        ></lightning-combobox>
+        <lightning-input
+          type="number"
+          label="Licenses to keep free"
+          data-field="Min_Available_Licenses__c"
+          value={settings.Min_Available_Licenses__c}
+          min="1"
+          step="1"
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <p class="slds-form-element__help">
+          Users are only deactivated when fewer than this many are free. Higher
+          = more spare licenses, more interruptions.
+        </p>
+        <lightning-input
+          type="number"
+          label="Hours idle before a user can be deactivated"
+          data-field="Inactivity_Threshold_Hours__c"
+          value={settings.Inactivity_Threshold_Hours__c}
+          min="0.5"
+          step="0.5"
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <p class="slds-form-element__help">
+          Lower = more licenses freed, more interruptions. At 14 or less, anyone
+          who left work yesterday qualifies; 72 allows for a weekend.
+        </p>
+      </div>
+    </lightning-card>
+
+    <lightning-card title="Who Goes First">
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <fieldset class="slds-form-element">
+          <legend class="slds-form-element__legend slds-form-element__label">
+            How should people who log in often be treated?
+          </legend>
+          <div class="slds-form-element__control">
+            <template for:each={processModes} for:item="option">
+              <div
+                key={option.value}
+                class="slds-visual-picker slds-visual-picker_vertical"
+              >
+                <input
+                  type="radio"
+                  id={option.value}
+                  name="processMode"
+                  value={option.value}
+                  checked={option.checked}
+                  data-field="Process_Mode__c"
+                  onchange={handleChange}
+                />
+                <label for={option.value}>
+                  <span
+                    class="slds-visual-picker__figure slds-visual-picker__text"
+                  >
+                    <span>
+                      <span class="slds-text-heading_small slds-show"
+                        >{option.label}</span
+                      >
+                      <span class="slds-text-title slds-show"
+                        >{option.description}</span
+                      >
+                    </span>
+                  </span>
+                  <span
+                    class="slds-icon_container slds-visual-picker__text-check"
+                  >
+                    <lightning-icon
+                      icon-name="utility:check"
+                      size="x-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </span>
+                </label>
+              </div>
+            </template>
+          </div>
+        </fieldset>
+        <lightning-input
+          type="number"
+          label="Counts as often: logs in at least every (days)"
+          data-field="Frequent_Login_Window_Days__c"
+          value={settings.Frequent_Login_Window_Days__c}
+          min="1"
+          max="99"
+          step="1"
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          type="number"
+          label="Days of login history to look at"
+          data-field="Frequency_Lookback_Days__c"
+          value={settings.Frequency_Lookback_Days__c}
+          min="1"
+          max="180"
+          step="1"
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          type="toggle"
+          class="slds-m-top_small"
+          label="Leave users who have never logged in alone"
+          data-field="Require_Prior_Login__c"
+          checked={settings.Require_Prior_Login__c}
+          onchange={handleChange}
+        ></lightning-input>
+      </div>
+    </lightning-card>
+
+    <lightning-card title="Getting Back In">
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <lightning-input
+          type="checkbox"
+          label="I've confirmed managed users can sign in through SSO with LicenseJitHandler"
+          data-field="SSO_Confirmed__c"
+          checked={settings.SSO_Confirmed__c}
+          onchange={handleChange}
+        ></lightning-input>
+        <p class="slds-form-element__help">
+          Needed before going live. Without it, deactivated users can't get back
+          in.
+        </p>
+        <lightning-input
+          type="number"
+          label="Minutes a returning user is protected"
+          data-field="Reactivation_Grace_Minutes__c"
+          value={settings.Reactivation_Grace_Minutes__c}
+          min="0"
+          step="1"
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          type="toggle"
+          class="slds-m-top_small"
+          label="Email users when they're deactivated"
+          data-field="Notify_On_Deactivation__c"
+          checked={settings.Notify_On_Deactivation__c}
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          type="toggle"
+          class="slds-m-top_small"
+          label="Let Slack, Teams or other apps reactivate users"
+          data-field="Out_Of_Band_Enabled__c"
+          checked={settings.Out_Of_Band_Enabled__c}
+          onchange={handleChange}
+        ></lightning-input>
+        <div
+          lwc:if={settings.Out_Of_Band_Enabled__c}
+          class="slds-box slds-m-top_small"
+        >
+          <lightning-input
+            label="Endpoint (POST)"
+            value={endpoint}
+            readonly
+          ></lightning-input>
+          <lightning-textarea
+            label="Sample request body"
+            value={sampleBody}
+            readonly
+          ></lightning-textarea>
+          <lightning-button
+            class="slds-m-top_small slds-show"
+            label="Copy Endpoint"
+            icon-name="utility:copy"
+            onclick={copyEndpoint}
+          ></lightning-button>
+          <p class="slds-m-top_small">
+            Callers must sign in with an OAuth connected app, as a user who has
+            access to the LicenseManagerRestApi Apex class.
+          </p>
+        </div>
+      </div>
+    </lightning-card>
+
+    <lightning-card title="Nightly Job">
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <lightning-input
+          lwc:if={isDailySchedule}
+          type="time"
+          label="Run every night at"
+          value={jobTime}
+          required
+          onchange={handleTimeChange}
+        ></lightning-input>
+        <lightning-input
+          lwc:else
+          label="Custom schedule (cron expression)"
+          data-field="Daily_Job_Cron__c"
+          value={settings.Daily_Job_Cron__c}
+          required
+          onchange={handleChange}
+        ></lightning-input>
+        <p class="slds-form-element__help">
+          In the time zone of the admin who saves it. Turn the job on or off
+          from the Overview tab.
+        </p>
+      </div>
+    </lightning-card>
+
+    <div class="slds-docked-form-footer slds-is-relative slds-m-top_medium">
+      <p lwc:if={isDirty} class="slds-m-right_medium" role="status">
+        You have unsaved changes
+      </p>
+      <lightning-button
+        lwc:if={isDirty}
+        label="Discard"
+        disabled={isSaving}
+        onclick={handleDiscard}
+      ></lightning-button>
+      <lightning-button
+        class="slds-m-left_x-small"
+        variant="brand"
+        label={saveLabel}
+        disabled={isSaving}
+        onclick={handleSave}
+      ></lightning-button>
+    </div>
+  </div>
+</template>
